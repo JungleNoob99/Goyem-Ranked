@@ -924,24 +924,96 @@
       Wood: ["Fire"],
       Fire: ["Earth"]
     };
-    var RPG_GEAR_SLOTS = ["Helmet", "Armor", "Boots", "Shield", "Trinket"];
-    var RPG_GEAR = [
-      { id: "helmet-scrap", name: "Scrap Crew Helmet", slot: "Helmet", hp: 4, defense: 0.02, value: 5 },
-      { id: "helmet-scout", name: "Scout Visor", slot: "Helmet", hp: 7, defense: 0.03, value: 9 },
-      { id: "helmet-forged", name: "Forged Steel Helm", slot: "Helmet", hp: 11, defense: 0.05, value: 15 },
-      { id: "armor-canvas", name: "Reinforced Canvas", slot: "Armor", hp: 8, defense: 0.04, value: 8 },
-      { id: "armor-plate", name: "Tank Plate Vest", slot: "Armor", hp: 14, defense: 0.07, value: 16 },
-      { id: "armor-ceramic", name: "Ceramic Shell", slot: "Armor", hp: 20, defense: 0.09, value: 24 },
-      { id: "boots-tracked", name: "Tracked Boots", slot: "Boots", hp: 5, defense: 0.03, value: 6 },
-      { id: "boots-reinforced", name: "Reinforced Treads", slot: "Boots", hp: 9, defense: 0.05, value: 12 },
-      { id: "boots-heavy", name: "Heavy March Treads", slot: "Boots", hp: 13, defense: 0.06, value: 18 },
-      { id: "shield-salvaged", name: "Salvaged Shield", slot: "Shield", hp: 6, defense: 0.05, value: 8 },
-      { id: "shield-bunker", name: "Bunker Shield", slot: "Shield", hp: 12, defense: 0.08, value: 17 },
-      { id: "shield-reactive", name: "Reactive Plating", slot: "Shield", hp: 16, defense: 0.1, value: 23 },
-      { id: "trinket-compass", name: "Field Compass", slot: "Trinket", hp: 5, defense: 0.02, value: 7 },
-      { id: "trinket-radio", name: "Signal Radio", slot: "Trinket", hp: 9, defense: 0.04, value: 13 },
-      { id: "trinket-medal", name: "Rugged Medal", slot: "Trinket", hp: 14, defense: 0.06, value: 20 }
-    ];
+    var RPG_GEAR_SLOTS = ["Helmet", "Armor", "Boots", "Shield", "Trinket", "Weapon"];
+var RPG_RARITY = {
+  Scrap: { chance: 60 },
+  Clean: { chance: 25 },
+  New: { chance: 12 },
+  Mythical: { chance: 3 }
+};
+function rpgSet(key, setName, rarity, value, pieces) {
+  return pieces.map(function (piece) {
+    return {
+      id: key + "-" + piece[0].toLowerCase(),
+      name: piece[1],
+      slot: piece[0],
+      hp: piece[2],
+      defense: piece[3],
+      value: value,
+      rarity: rarity,
+      set: setName
+    };
+  });
+}
+var RPG_GEAR = [
+  { id: "helmet-scrap", name: "Scrap Crew Helmet", slot: "Helmet", hp: 4, defense: 0.02, value: 3, rarity: "Scrap" },
+  { id: "helmet-scout", name: "Scout Visor", slot: "Helmet", hp: 7, defense: 0.03, value: 12, rarity: "Clean" },
+  { id: "helmet-forged", name: "Forged Steel Helm", slot: "Helmet", hp: 11, defense: 0.05, value: 25, rarity: "New" },
+  { id: "armor-canvas", name: "Reinforced Canvas", slot: "Armor", hp: 8, defense: 0.04, value: 4, rarity: "Scrap" },
+  { id: "armor-plate", name: "Tank Plate Vest", slot: "Armor", hp: 14, defense: 0.07, value: 14, rarity: "Clean" },
+  { id: "armor-ceramic", name: "Ceramic Shell", slot: "Armor", hp: 20, defense: 0.09, value: 28, rarity: "New" },
+  { id: "boots-tracked", name: "Tracked Boots", slot: "Boots", hp: 5, defense: 0.03, value: 3, rarity: "Scrap" },
+  { id: "boots-reinforced", name: "Reinforced Treads", slot: "Boots", hp: 9, defense: 0.05, value: 12, rarity: "Clean" },
+  { id: "boots-heavy", name: "Heavy March Treads", slot: "Boots", hp: 13, defense: 0.06, value: 26, rarity: "New" },
+  { id: "shield-salvaged", name: "Salvaged Shield", slot: "Shield", hp: 6, defense: 0.05, value: 4, rarity: "Scrap" },
+  { id: "shield-bunker", name: "Bunker Shield", slot: "Shield", hp: 12, defense: 0.08, value: 13, rarity: "Clean" },
+  { id: "shield-reactive", name: "Reactive Plating", slot: "Shield", hp: 16, defense: 0.1, value: 27, rarity: "New" },
+  { id: "trinket-compass", name: "Field Compass", slot: "Trinket", hp: 5, defense: 0.02, value: 3, rarity: "Scrap" },
+  { id: "trinket-radio", name: "Signal Radio", slot: "Trinket", hp: 9, defense: 0.04, value: 11, rarity: "Clean" },
+  { id: "trinket-medal", name: "Rugged Medal", slot: "Trinket", hp: 14, defense: 0.06, value: 24, rarity: "New" },
+  { id: "weapon-scrap", name: "Scrap Pipe Wrench", slot: "Weapon", hp: 4, defense: 0.03, value: 4, rarity: "Scrap" },
+  { id: "weapon-clean", name: "Service Carbine", slot: "Weapon", hp: 9, defense: 0.05, value: 13, rarity: "Clean" },
+  { id: "weapon-new", name: "Tungsten Breacher", slot: "Weapon", hp: 15, defense: 0.07, value: 27, rarity: "New" }
+].concat(
+  rpgSet("cassiopeia", "Cassiopeia", "Mythical", 120, [
+    ["Weapon", "The Star Crushing Bisento", 30, 0.14],
+    ["Armor", "Cassiopeia's Shrine Maiden Robes", 36, 0.16],
+    ["Boots", " Starry Foot Wear", 28, 0.13],
+    ["Trinket", "The Lex Imperii Book", 34, 0.15],
+    ["Helmet", "Cassiopeia's Flower Crown", 30, 0.14],
+    ["Shield", "Cassiopeia's Aurora Borialis Barrier", 40, 0.18]
+  ]),
+  rpgSet("lucerna", "Lucerna", "Mythical", 120, [
+    ["Weapon", "APC10 Paratrooper Carbine", 16, 0.08],
+    ["Helmet", "Lucerne Jump Helm", 12, 0.07],
+    ["Armor", "Franco-Swiss Jump Vest", 15, 0.09],
+    ["Boots", "Legion Descent Boots", 13, 0.06],
+    ["Shield", "Alpine Tower Shield", 17, 0.1],
+    ["Trinket", "Tricolor Regiment Badge", 14, 0.07]
+  ]),
+  rpgSet("james", "James", "Mythical", 120, [
+    ["Weapon", "Brainiac Laser Rifle", 16, 0.08],
+    ["Helmet", "Genius Circlet Visor", 12, 0.07],
+    ["Armor", "Tailored Lab Blazer", 15, 0.09],
+    ["Boots", "Gilded Hover Loafers", 13, 0.06],
+    ["Shield", "Gravity Lens Shield", 17, 0.1],
+    ["Trinket", "Heirloom Chronometer", 14, 0.07]
+  ]),
+  rpgSet("teto", "Teto", "Mythical", 120, [
+    ["Weapon", "Dent-Maker Baguette", 16, 0.08],
+    ["Helmet", "Crusty Bread Helm", 12, 0.07],
+    ["Armor", "Sourdough Crust Plate", 15, 0.09],
+    ["Boots", "Rye Loaf Clogs", 13, 0.06],
+    ["Shield", "Bagel Buckler", 17, 0.1],
+    ["Trinket", "Starter Culture Jar", 14, 0.07]
+  ]),
+  rpgSet("rpk16", "RPK-16", "Mythical", 120, [
+    ["Weapon", "Defy Team's RPK-16 LMG", 16, 0.08],
+    ["Helmet", "Mind snatcher helmet", 12, 0.07],
+    ["Armor", "Angie's Jacket", 15, 0.09],
+    ["Boots", "RPK's High Heels", 13, 0.06],
+    ["Shield", "Voymastina's Arm", 17, 0.1],
+    ["Trinket", "A Letter about Mortality", 14, 0.07]
+  ]),
+  rpgSet("eri", "Eri", "Mythical", 120, [
+    ["Weapon", "Twin Cat-Claw Daggers", 16, 0.08],
+    ["Helmet", "Swift Ear Band", 12, 0.07],
+    ["Armor", "Nimble Cat-Kin Leathers", 15, 0.09],
+    ["Boots", "Silent Pounce Boots", 13, 0.06],
+    ["Shield", "Light Ribbon Guard", 17, 0.1],
+    ["Trinket", "Swift Tail Charm", 14, 0.07]
+  ])
+);
     var RPG_BASE_OPPONENTS = [
       { id: "npc-artillery", name: "Artillery Tank", kind: "Third-party NPC", type: "Fire", exp: 385, sprite: "rpg-enemies/ArtyTank.png" },
       { id: "npc-light-t1", name: "Light Tank T1", kind: "Third-party NPC", type: "Psychic", exp: 85, sprite: "rpg-enemies/LightTank1.png" },
@@ -1108,9 +1180,9 @@
     function renderRpgInventory() {
       var stats = rpgGearStats();
       rpgWallet.textContent = "Goycoin: " + goycoin + " · RPG EXP: " + rpgExp +
-        " · Inventory: " + rpgInventory.length + " / 50 · Equipped: " +
-        Object.keys(rpgEquipped).length + " / 5 · Gear bonus: +" + stats.hp +
-        " HP, +" + Math.round(stats.defense * 100) + "% defense.";
+      " · Inventory: " + rpgInventory.length + " / 50 · Equipped: " +
+      Object.keys(rpgEquipped).length + " / " + RPG_GEAR_SLOTS.length + " · Gear bonus: +" + stats.hp +
+      " HP, +" + Math.round(stats.defense * 100) + "% defense.";
       rpgEquippedView.innerHTML = "";
       RPG_GEAR_SLOTS.forEach(function (slot) {
         var item = rpgInventory.find(function (entry) { return entry.id === rpgEquipped[slot]; });
@@ -1142,7 +1214,10 @@
           " HP · +" + Math.round(gear.defense * 100) + "% defense · Found from " +
           item.source + (equipped ? " · Equipped" : "");
         var actions = document.createElement("span");
-        actions.className = "rpg-item-actions";
+        description.textContent = "[" + gear.rarity + "] " + gear.name +
+  (gear.set ? " (" + gear.set + " set)" : "") + " · " + gear.slot + " · +" + gear.hp +
+  " HP · +" + Math.round(gear.defense * 100) + "% defense · Found from " +
+  item.source + (equipped ? " · Equipped" : "");
         if (equipped) {
           actions.appendChild(makeRpgInventoryButton("Unequip", function () {
             delete rpgEquipped[gear.slot];
@@ -1195,15 +1270,14 @@
       if (rpgInventory.length >= 50) {
         rpgInventoryStatus.textContent = "Inventory full. No gear dropped; sell items to make room.";
         return;
-      }
-      var gear = RPG_GEAR[Math.floor(Math.random() * RPG_GEAR.length)];
+        var gear = rpgPickGear();
       rpgInventory.push({
         id: makeRpgItemId(),
         gearId: gear.id,
         source: source
       });
       saveRpgInventory();
-      rpgInventoryStatus.textContent = "Loot found: " + gear.name + " from " + source + ".";
+      rpgInventoryStatus.textContent = "Loot found: [" + gear.rarity + "] " + gear.name + " from " + source + ".";
       renderRpgInventory();
     }
 
