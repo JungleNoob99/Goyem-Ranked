@@ -387,6 +387,8 @@
   .rpg-log { max-height: 220px; overflow: auto; margin: 0; padding-left: 20px; }
   .rpg-log li { margin-bottom: 6px; }
   .rpg-type { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
+  .rpg-inventory-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .rpg-item-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
   @media (prefers-reduced-motion: reduce) {
     .bar span { transition: none; }
@@ -584,6 +586,15 @@
       <ol class="rpg-log" id="rpg-log" aria-live="polite"></ol>
     </div>
     <div class="card">
+      <h2>Goyim+ inventory</h2>
+      <p class="sub">Victories can drop gear from local enemies and bot stand-ins. Carry up to 50 items and equip up to 5; equipped gear adds HP and defense. Sell unequipped items for Goycoin. Exchange 10 Goycoin for 1 ranking EXP; RPG EXP never changes ranking EXP on its own.</p>
+      <p id="rpg-wallet" class="hint"></p>
+      <div id="rpg-equipped" class="rpg-grid"></div>
+      <ul id="rpg-inventory" class="list"></ul>
+      <button id="rpg-exchange" class="btn" type="button">Exchange 10 Goycoin for 1 ranking EXP</button>
+      <p id="rpg-inventory-status" class="hint" role="status"></p>
+    </div>
+    <div class="card">
       <h2>Rank rewards</h2>
       <p class="sub">Fictional, cosmetic rewards only. Nothing here has real-world value.</p>
       <p id="rpg-reward" class="hint"></p>
@@ -750,12 +761,21 @@
     var BOARD_KEY = "goyem-rank-board";
     var PEN_KEY = "goyem-rank-penalties";
     var MILE_KEY = "goyem-rank-milestones";
-    var BATTLE_EXP_KEY = "goyem-rank-battle-exp";
+    var RPG_EXP_KEY = "goyem-rank-battle-exp";
     var RPG_OPPONENTS_KEY = "goyem-rank-rpg-opponents";
     var RPG_TYPE_KEY = "goyem-rank-rpg-type";
+    var GOYCOIN_KEY = "goyem-rank-rpg-goycoin";
+    var GOYCOIN_RANK_EXP_KEY = "goyem-rank-rpg-rank-exp";
+    var RPG_INVENTORY_KEY = "goyem-rank-rpg-inventory";
+    var RPG_EQUIPPED_KEY = "goyem-rank-rpg-equipped";
     var DEV_MODE_KEY = "goyem-rank-dev-mode";
-    var battleExp = Number(store(BATTLE_EXP_KEY) || 0);
-    if (!isFinite(battleExp)) battleExp = 0;
+    var rpgExp = Number(store(RPG_EXP_KEY) || 0);
+    if (!isFinite(rpgExp)) rpgExp = 0;
+    var savedGoycoin = Number(store(GOYCOIN_KEY));
+    var goycoin = isFinite(savedGoycoin) ? Math.max(0, Math.floor(savedGoycoin)) : 0;
+    var savedGoycoinRankExp = Number(store(GOYCOIN_RANK_EXP_KEY));
+    var goycoinRankExp = isFinite(savedGoycoinRankExp) ?
+      Math.max(0, Math.floor(savedGoycoinRankExp)) : 0;
 
     function store(key) {
       try { return localStorage.getItem(key); } catch (e) { return null; }
@@ -862,7 +882,7 @@
     function totalPoints() {
       var lost = 0;
       penalties.forEach(function (p) { lost += p.pts || 0; });
-      return logPoints() - lost + battleExp;
+      return logPoints() - lost + goycoinRankExp;
     }
 
     function tierFor(n) {
@@ -904,6 +924,24 @@
       Wood: ["Fire"],
       Fire: ["Earth"]
     };
+    var RPG_GEAR_SLOTS = ["Helmet", "Armor", "Boots", "Shield", "Trinket"];
+    var RPG_GEAR = [
+      { id: "helmet-scrap", name: "Scrap Crew Helmet", slot: "Helmet", hp: 4, defense: 0.02, value: 5 },
+      { id: "helmet-scout", name: "Scout Visor", slot: "Helmet", hp: 7, defense: 0.03, value: 9 },
+      { id: "helmet-forged", name: "Forged Steel Helm", slot: "Helmet", hp: 11, defense: 0.05, value: 15 },
+      { id: "armor-canvas", name: "Reinforced Canvas", slot: "Armor", hp: 8, defense: 0.04, value: 8 },
+      { id: "armor-plate", name: "Tank Plate Vest", slot: "Armor", hp: 14, defense: 0.07, value: 16 },
+      { id: "armor-ceramic", name: "Ceramic Shell", slot: "Armor", hp: 20, defense: 0.09, value: 24 },
+      { id: "boots-tracked", name: "Tracked Boots", slot: "Boots", hp: 5, defense: 0.03, value: 6 },
+      { id: "boots-reinforced", name: "Reinforced Treads", slot: "Boots", hp: 9, defense: 0.05, value: 12 },
+      { id: "boots-heavy", name: "Heavy March Treads", slot: "Boots", hp: 13, defense: 0.06, value: 18 },
+      { id: "shield-salvaged", name: "Salvaged Shield", slot: "Shield", hp: 6, defense: 0.05, value: 8 },
+      { id: "shield-bunker", name: "Bunker Shield", slot: "Shield", hp: 12, defense: 0.08, value: 17 },
+      { id: "shield-reactive", name: "Reactive Plating", slot: "Shield", hp: 16, defense: 0.1, value: 23 },
+      { id: "trinket-compass", name: "Field Compass", slot: "Trinket", hp: 5, defense: 0.02, value: 7 },
+      { id: "trinket-radio", name: "Signal Radio", slot: "Trinket", hp: 9, defense: 0.04, value: 13 },
+      { id: "trinket-medal", name: "Rugged Medal", slot: "Trinket", hp: 14, defense: 0.06, value: 20 }
+    ];
     var RPG_BASE_OPPONENTS = [
       { id: "npc-artillery", name: "Artillery Tank", kind: "Third-party NPC", type: "Fire", exp: 385, sprite: "rpg-enemies/ArtyTank.png" },
       { id: "npc-light-t1", name: "Light Tank T1", kind: "Third-party NPC", type: "Psychic", exp: 85, sprite: "rpg-enemies/LightTank1.png" },
@@ -955,6 +993,37 @@
     });
     put(RPG_OPPONENTS_KEY, JSON.stringify(rpgOpponents));
 
+    var savedRpgInventory = readJSON(RPG_INVENTORY_KEY, []);
+    if (!Array.isArray(savedRpgInventory)) savedRpgInventory = [];
+    var rpgInventory = savedRpgInventory.filter(function (item) {
+      return item && typeof item.id === "string" &&
+        RPG_GEAR.some(function (gear) { return gear.id === item.gearId; });
+    }).slice(0, 50);
+    var seenRpgItemIds = Object.create(null);
+    rpgInventory = rpgInventory.filter(function (item) {
+      if (seenRpgItemIds[item.id]) return false;
+      seenRpgItemIds[item.id] = true;
+      if (typeof item.source !== "string") item.source = "Unknown opponent";
+      return true;
+    });
+    var savedRpgEquipped = readJSON(RPG_EQUIPPED_KEY, {});
+    if (!savedRpgEquipped || typeof savedRpgEquipped !== "object" || Array.isArray(savedRpgEquipped)) {
+      savedRpgEquipped = {};
+    }
+    var rpgEquipped = {};
+    RPG_GEAR_SLOTS.forEach(function (slot) {
+      var id = savedRpgEquipped[slot];
+      if (rpgInventory.some(function (item) {
+        return item.id === id && RPG_GEAR.some(function (gear) {
+          return gear.id === item.gearId && gear.slot === slot;
+        });
+      })) rpgEquipped[slot] = id;
+    });
+    put(RPG_INVENTORY_KEY, JSON.stringify(rpgInventory));
+    put(RPG_EQUIPPED_KEY, JSON.stringify(rpgEquipped));
+    put(GOYCOIN_KEY, String(goycoin));
+    put(GOYCOIN_RANK_EXP_KEY, String(goycoinRankExp));
+
     var rpgTypeSelect = document.getElementById("rpg-type");
     var savedRpgType = store(RPG_TYPE_KEY);
     if (RPG_TYPES.indexOf(savedRpgType) !== -1) rpgTypeSelect.value = savedRpgType;
@@ -970,6 +1039,11 @@
     var rpgStatus = document.getElementById("rpg-status");
     var rpgStanding = document.getElementById("rpg-standing");
     var rpgReward = document.getElementById("rpg-reward");
+    var rpgWallet = document.getElementById("rpg-wallet");
+    var rpgEquippedView = document.getElementById("rpg-equipped");
+    var rpgInventoryView = document.getElementById("rpg-inventory");
+    var rpgInventoryStatus = document.getElementById("rpg-inventory-status");
+    var rpgExchangeButton = document.getElementById("rpg-exchange");
 
     function rpgHpFor(exp, level) {
       if (level < 1) return 100;
@@ -989,10 +1063,11 @@
     }
 
     function renderRpgSummary() {
-      var level = currentLevel();
-      var exp = totalPoints();
+      var level = levelFor(rpgExp);
+      var exp = rpgExp;
       var tier = tierFor(level);
       var perks = rpgPlayerPerks(level);
+      var gearStats = rpgGearStats();
       var perkNames = [];
       if (perks.doubleRewards) {
         perkNames.push("Enemy of the State: 100 HP and double win rewards");
@@ -1004,10 +1079,144 @@
         if (perks.news) perkNames.push("Uncapped News");
       }
       rpgStanding.textContent = "Level " + level + " · " + tier.name + " · " +
-        rpgHpFor(exp, level) + " HP · " + exp + " EXP · Perks: " +
+        (rpgHpFor(exp, level) + (level < 1 ? 0 : gearStats.hp)) + " HP · " + exp +
+        " RPG EXP · Perks: " +
         (perkNames.length ? perkNames.join(", ") : "none");
       rpgReward.textContent = rpgRewardFor(level);
     }
+
+    function rpgGearStats() {
+      var stats = { hp: 0, defense: 0 };
+      RPG_GEAR_SLOTS.forEach(function (slot) {
+        var item = rpgInventory.find(function (entry) { return entry.id === rpgEquipped[slot]; });
+        var gear = item && RPG_GEAR.find(function (entry) { return entry.id === item.gearId; });
+        if (gear) {
+          stats.hp += gear.hp;
+          stats.defense += gear.defense;
+        }
+      });
+      return stats;
+    }
+
+    function saveRpgInventory() {
+      put(RPG_INVENTORY_KEY, JSON.stringify(rpgInventory));
+      put(RPG_EQUIPPED_KEY, JSON.stringify(rpgEquipped));
+      put(GOYCOIN_KEY, String(goycoin));
+      put(GOYCOIN_RANK_EXP_KEY, String(goycoinRankExp));
+    }
+
+    function renderRpgInventory() {
+      var stats = rpgGearStats();
+      rpgWallet.textContent = "Goycoin: " + goycoin + " · RPG EXP: " + rpgExp +
+        " · Inventory: " + rpgInventory.length + " / 50 · Equipped: " +
+        Object.keys(rpgEquipped).length + " / 5 · Gear bonus: +" + stats.hp +
+        " HP, +" + Math.round(stats.defense * 100) + "% defense.";
+      rpgEquippedView.innerHTML = "";
+      RPG_GEAR_SLOTS.forEach(function (slot) {
+        var item = rpgInventory.find(function (entry) { return entry.id === rpgEquipped[slot]; });
+        var gear = item && RPG_GEAR.find(function (entry) { return entry.id === item.gearId; });
+        var card = document.createElement("div");
+        card.className = "rpg-stat";
+        var title = document.createElement("span");
+        title.className = "stat-label";
+        title.textContent = slot;
+        var content = document.createElement("strong");
+        content.textContent = gear ? gear.name : "Empty";
+        card.appendChild(title);
+        card.appendChild(content);
+        rpgEquippedView.appendChild(card);
+      });
+      rpgInventoryView.innerHTML = "";
+      if (!rpgInventory.length) {
+        var empty = document.createElement("li");
+        empty.textContent = "No gear yet. Win a local fight to find an item.";
+        rpgInventoryView.appendChild(empty);
+      }
+      rpgInventory.forEach(function (item) {
+        var gear = RPG_GEAR.find(function (entry) { return entry.id === item.gearId; });
+        var equipped = rpgEquipped[gear.slot] === item.id;
+        var row = document.createElement("li");
+        row.className = "rpg-inventory-item";
+        var description = document.createElement("span");
+        description.textContent = gear.name + " · " + gear.slot + " · +" + gear.hp +
+          " HP · +" + Math.round(gear.defense * 100) + "% defense · Found from " +
+          item.source + (equipped ? " · Equipped" : "");
+        var actions = document.createElement("span");
+        actions.className = "rpg-item-actions";
+        if (equipped) {
+          actions.appendChild(makeRpgInventoryButton("Unequip", function () {
+            delete rpgEquipped[gear.slot];
+            saveRpgInventory();
+            renderRpgInventory();
+            renderRpgSummary();
+          }));
+        } else {
+          actions.appendChild(makeRpgInventoryButton("Equip", function () {
+            rpgEquipped[gear.slot] = item.id;
+            saveRpgInventory();
+            renderRpgInventory();
+            renderRpgSummary();
+          }));
+          actions.appendChild(makeRpgInventoryButton("Sell · " + gear.value + " Goycoin", function () {
+            goycoin += gear.value;
+            rpgInventory = rpgInventory.filter(function (entry) { return entry.id !== item.id; });
+            saveRpgInventory();
+            rpgInventoryStatus.textContent = "Sold " + gear.name + " for " + gear.value + " Goycoin.";
+            renderRpgInventory();
+          }));
+        }
+        row.appendChild(description);
+        row.appendChild(actions);
+        rpgInventoryView.appendChild(row);
+      });
+      rpgExchangeButton.disabled = goycoin < 10;
+    }
+
+    function makeRpgInventoryButton(label, action) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn";
+      button.textContent = label;
+      button.addEventListener("click", action);
+      return button;
+    }
+
+    var rpgItemSequence = 0;
+    function makeRpgItemId() {
+      var id;
+      do {
+        rpgItemSequence++;
+        id = "RPG-" + Date.now().toString(36) + "-" + rpgItemSequence.toString(36);
+      } while (rpgInventory.some(function (item) { return item.id === id; }));
+      return id;
+    }
+
+    function dropRpgGear(source) {
+      if (rpgInventory.length >= 50) {
+        rpgInventoryStatus.textContent = "Inventory full. No gear dropped; sell items to make room.";
+        return;
+      }
+      var gear = RPG_GEAR[Math.floor(Math.random() * RPG_GEAR.length)];
+      rpgInventory.push({
+        id: makeRpgItemId(),
+        gearId: gear.id,
+        source: source
+      });
+      saveRpgInventory();
+      rpgInventoryStatus.textContent = "Loot found: " + gear.name + " from " + source + ".";
+      renderRpgInventory();
+    }
+
+    rpgExchangeButton.addEventListener("click", function () {
+      if (goycoin < 10) return;
+      goycoin -= 10;
+      goycoinRankExp += 1;
+      saveRpgInventory();
+      rpgInventoryStatus.textContent = "Exchanged 10 Goycoin for 1 ranking EXP.";
+      renderRpgInventory();
+      renderLadder();
+    });
+    renderRpgInventory();
 
     function rpgPlayerPerks(level) {
       return {
@@ -1094,17 +1303,21 @@
     function beginRpgFight() {
       var opponent = rpgOpponents[Math.floor(Math.random() * rpgOpponents.length)];
       var enemyLevel = levelFor(opponent.exp);
-      var playerLevel = currentLevel();
-      var playerExp = totalPoints();
+      var playerLevel = levelFor(rpgExp);
+      var playerExp = rpgExp;
       var enemyExp = Number(opponent.exp) || 0;
+      var gearStats = rpgGearStats();
+      var playerMaxHp = rpgHpFor(playerExp, playerLevel) +
+        (playerLevel < 1 ? 0 : gearStats.hp);
       rpgBattle = {
         player: {
-          hp: rpgHpFor(playerExp, playerLevel),
-          maxHp: rpgHpFor(playerExp, playerLevel),
+          hp: playerMaxHp,
+          maxHp: playerMaxHp,
           type: rpgTypeSelect.value,
           evasion: 0,
           evasionTurns: 0,
-          defense: 0,
+          defense: gearStats.defense,
+          gearDefense: gearStats.defense,
           defenseTurns: 0
         },
         enemy: {
@@ -1149,13 +1362,14 @@
       rpgBattle.finished = true;
       var reward = won ? (rpgBattle.perks.doubleRewards ? 20 : 10) : 10;
       if (won) {
-        battleExp += reward;
+        rpgExp += reward;
         rpgBattle.enemy.exp -= reward;
         rpgStatus.textContent = "Victory. You took " + reward + " EXP from the local " +
           rpgBattle.enemy.kind + ". This is fictional, on-device progress.";
         addRpgLog("Victory reward: +" + reward + " EXP.");
+        dropRpgGear(rpgBattle.enemy.name);
       } else {
-        battleExp -= reward;
+        rpgExp -= reward;
         rpgBattle.enemy.exp += reward;
         rpgStatus.textContent = "Defeat. The local " + rpgBattle.enemy.kind +
           " took 10 EXP. This is fictional, on-device progress.";
@@ -1168,10 +1382,10 @@
         }
       }
       put(RPG_OPPONENTS_KEY, JSON.stringify(rpgOpponents));
-      put(BATTLE_EXP_KEY, String(battleExp));
+      put(RPG_EXP_KEY, String(rpgExp));
       renderRpgBattle();
       renderRpgSummary();
-      renderLadder();
+      renderRpgInventory();
       var next = document.createElement("button");
       next.type = "button";
       next.className = "btn";
@@ -1196,12 +1410,12 @@
         if (!rpgBattle.perks.smoke) return;
         player.evasion = 0.5;
         player.evasionTurns = 2;
-        player.defense = -0.2;
+        player.defense = player.gearDefense - 0.2;
         player.defenseTurns = 2;
         addRpgLog("Smoke screen: evasion increased and defense lowered for 2 turns.");
       } else if (action === "allFronts") {
         if (!rpgBattle.perks.allFronts || rpgBattle.cooldowns.allFronts > 0) return;
-        player.defense = Math.max(player.defense, 0.3);
+        player.defense = Math.max(player.defense, player.gearDefense + 0.3);
         player.defenseTurns = 2;
         rpgBattle.cooldowns.allFronts = 3;
         addRpgLog("All fronts raised defense for 2 turns.");
@@ -1268,7 +1482,9 @@
 
       [player, enemy].forEach(function (fighter) {
         if (fighter.evasionTurns > 0 && --fighter.evasionTurns === 0) fighter.evasion = 0;
-        if (fighter.defenseTurns > 0 && --fighter.defenseTurns === 0) fighter.defense = 0;
+        if (fighter.defenseTurns > 0 && --fighter.defenseTurns === 0) {
+          fighter.defense = fighter.gearDefense || 0;
+        }
       });
       if (enemy.attackTurns > 0 && --enemy.attackTurns === 0) enemy.attack = 1;
       if (rpgBattle.cooldowns.allFronts > 0) rpgBattle.cooldowns.allFronts--;
@@ -2056,8 +2272,13 @@
       put(PEN_KEY, "[]");
       put(MILE_KEY, "[]");
       put(BOARD_KEY, JSON.stringify(board));
-      battleExp = 0;
-      put(BATTLE_EXP_KEY, "0");
+      rpgExp = 0;
+      goycoin = 0;
+      goycoinRankExp = 0;
+      rpgInventory = [];
+      rpgEquipped = {};
+      put(RPG_EXP_KEY, "0");
+      saveRpgInventory();
       rpgOpponents = RPG_BASE_OPPONENTS.map(function (opponent) {
         return {
           id: opponent.id,
@@ -2080,6 +2301,8 @@
       renderMilestones();
       renderPenalties();
       renderLadder();
+      renderRpgInventory();
+      renderRpgSummary();
       resetStatus.textContent = "Progress and local battle stats reset.";
     });
 

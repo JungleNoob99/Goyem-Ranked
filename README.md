@@ -5,7 +5,10 @@
 The Android app is a native APK shell around the existing offline web app. Its
 progress, profile data, RPG opponents, and battles are stored on the device.
 Goyim+ fights bots, offline player stand-ins, and third-party NPCs bundled with
-the app; it does not connect to live players or servers.
+the app; it does not connect to live players or servers. RPG EXP is separate
+from ranking EXP. Battles can drop gear into a 50-item inventory, with five
+equipment slots; selling gear earns Goycoin, and only exchanging 10 Goycoin
+for 1 ranking EXP affects the ladder.
 
 To build an installable APK, run the **Build Android APK** workflow from the
 Actions tab. The signed APK is available as the `goyim-ranked-android`
