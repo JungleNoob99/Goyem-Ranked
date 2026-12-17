@@ -2,7 +2,7 @@
 <!doctype html>
 <meta name="Jungle's Goyim Ranked" content="cover">
 <title>Goyim Ranked</title>
-<meta name="Goyim Ranked" content="A ranking ladder with 125 levels in six tiers, from Goyim Bronze up to True Israeli. Finishing a task on the board earns EXP, with 100 EXP per level, and swaps in a new task, so the board never runs out. Each new tier unlocks after a milestone task. Penalties take EXP away. Includes a profile page with a name and user ID. Progress saves on this device.">
+<meta name="Goyim Ranked" content="A ranking ladder with 125 levels in six tiers, from Goyim Bronze up to True Israeli. Finishing a task on the board earns EXP, with 100 EXP per level, and swaps in a new task, so the board never runs out. Each new tier unlocks after a milestone task. Penalties take EXP away. Includes a profile page with a name and user ID. Progress saves on this device. Due the app being a debug, updates WILL wipe progress.">
 <style>
   :root {
     --bg: #f6f3ec;
@@ -926,10 +926,11 @@
     };
     var RPG_GEAR_SLOTS = ["Helmet", "Armor", "Boots", "Shield", "Trinket", "Weapon"];
 var RPG_RARITY = {
-  Scrap: { chance: 60, color: "#9e9e9e" },
-  Clean: { chance: 25, color: "#43a047" },
-  New: { chance: 12, color: "#1e88e5" },
-  Mythical: { chance: 3, color: "#8e24aa" },
+  Scrap: { chance: 60 },
+  Clean: { chance: 25 },
+  New: { chance: 12 },
+  Mythical: { chance: 3 }
+};
 };
 };
 function rpgSet(key, setName, rarity, value, pieces) {
@@ -1182,8 +1183,7 @@ var RPG_GEAR = [
       var stats = rpgGearStats();
       rpgWallet.textContent = "Goycoin: " + goycoin + " · RPG EXP: " + rpgExp +
       " · Inventory: " + rpgInventory.length + " / 50 · Equipped: " +
-      Object.keys(rpgEquipped).length + " / " + RPG_GEAR_SLOTS.length + " · Gear bonus: +" + stats.hp +
-      " HP, +" + Math.round(stats.defense * 100) + "% defense.";
+      Object.keys(rpgEquipped).length + " / " + RPG_GEAR_SLOTS.length + " · Gear bonus: +" + stats.hp + " HP, +" + Math.round(stats.defense * 100) + "% defense.";
       rpgEquippedView.innerHTML = "";
       RPG_GEAR_SLOTS.forEach(function (slot) {
         var item = rpgInventory.find(function (entry) { return entry.id === rpgEquipped[slot]; });
@@ -1216,7 +1216,7 @@ var RPG_GEAR = [
   " HP · +" + Math.round(gear.defense * 100) + "% defense · Found from " +
   item.source + (equipped ? " · Equipped" : "");
         var actions = document.createElement("span");
-        description.textContent = "[" + gear.rarity + "] " + gear.name +
+        description.textContent = gear.name + " · " + gear.rarity +
   (gear.set ? " (" + gear.set + " set)" : "") + " · " + gear.slot + " · +" + gear.hp +
   " HP · +" + Math.round(gear.defense * 100) + "% defense · Found from " +
   item.source + (equipped ? " · Equipped" : "");
@@ -1269,7 +1269,7 @@ var RPG_GEAR = [
     }
 
     function dropRpgGear(source) {
-      if (rpgInventory.length >= 50) {
+      if (rpgInventory.length >= 60) {
         rpgInventoryStatus.textContent = "Inventory full. No gear dropped; sell items to make room.";
         return;
         var gear = rpgPickGear();
