@@ -1,8 +1,8 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!doctype html>
-<meta name="Jungle's Goy Ranker" content="cover">
-<title>Goyem Rank</title>
-<meta name="Goyem Ranker" content="A ranking ladder with 125 levels in six tiers, from Goyem Bronze up to True Israeli. Finishing a task on the board earns EXP, with 100 EXP per level, and swaps in a new task, so the board never runs out. Each new tier unlocks after a milestone task. Penalties take EXP away. Includes a profile page with a name and user ID. Progress saves on this device.">
+<meta name="Jungle's Goyim Ranked" content="cover">
+<title>Goyim Ranked</title>
+<meta name="Goyim Ranked" content="A ranking ladder with 125 levels in six tiers, from Goyim Bronze up to True Israeli. Finishing a task on the board earns EXP, with 100 EXP per level, and swaps in a new task, so the board never runs out. Each new tier unlocks after a milestone task. Penalties take EXP away. Includes a profile page with a name and user ID. Progress saves on this device.">
 <style>
   :root {
     --bg: #f6f3ec;
@@ -369,7 +369,7 @@
 
 <main>
   <header>
-    <h1>Goyem Rank</h1>
+    <h1>Goyim Ranked</h1>
     <p>125 levels. Finished tasks earn EXP and are replaced by a new one. Rare tasks are worth more. Each new tier unlocks with a milestone.</p>
     <div class="share-row">
       <button class="btn" id="share-btn" type="button">Copy my stats</button>
@@ -392,7 +392,7 @@
       <div class="current">
         <p class="greeting" id="greeting" hidden></p>
         <div class="stat-label">Current tier</div>
-        <div class="stat-value" id="tier-name">Goyem Bronze</div>
+        <div class="stat-value" id="tier-name">Goyim Bronze</div>
         <div class="bar" aria-hidden="true"><span id="bar-fill"></span></div>
       </div>
       <div class="stat">
@@ -439,7 +439,7 @@
     </div>
     <div class="card">
       <h2>Your standing</h2>
-      <p class="hint" id="profile-standing">Level 1 · Goyem Bronze</p>
+      <p class="hint" id="profile-standing">Level 1 · Goyim Bronze</p>
     </div>
     <div class="card">
       <h2>Reset progress</h2>
@@ -541,16 +541,16 @@
 <script>
   (function () {
     var TIERS = [
-      { name: "Goyem Bronze", from: 1, to: 25, cls: "t-bronze" },
-      { name: "Goyem Silver", from: 26, to: 50, cls: "t-silver" },
-      { name: "Goyem Gold", from: 51, to: 75, cls: "t-gold" },
-      { name: "Goyem Platinum", from: 76, to: 100, cls: "t-platinum" },
+      { name: "Goyim Bronze", from: 1, to: 25, cls: "t-bronze" },
+      { name: "Goyim Silver", from: 26, to: 50, cls: "t-silver" },
+      { name: "Goyim Gold", from: 51, to: 75, cls: "t-gold" },
+      { name: "Goyim Platinum", from: 76, to: 100, cls: "t-platinum" },
       { name: "Israeli", from: 101, to: 120, cls: "t-israeli" },
       { name: "True Israeli", from: 121, to: 125, cls: "t-true" }
     ];
 
     // Below level 1, EXP goes negative and you fall into the Dishonorable ranks.
-    var DISHONORABLE = { name: "Dishonorable Goyem", from: -10, to: -1, cls: "t-dishonor" };
+    var DISHONORABLE = { name: "Dishonorable Goyim", from: -10, to: -1, cls: "t-dishonor" };
 
     // Pool of tasks. The board shows BOARD_SIZE of them at a time and swaps in new ones as they are finished.
     var TASK_POOL = [
@@ -607,9 +607,9 @@
 
     // Milestones. Milestone i must be finished before tier i+1 unlocks.
     var MILESTONES = [
-      { text: "Have a real conversation with a Jewish friend about their traditions", unlocks: "Goyem Silver" },
-      { text: "Attend a Jewish holiday celebration as a respectful guest", unlocks: "Goyem Gold" },
-      { text: "Read a history of Jewish communities in your own country", unlocks: "Goyem Platinum" },
+      { text: "Have a real conversation with a Jewish friend about their traditions", unlocks: "Goyim Silver" },
+      { text: "Attend a Jewish holiday celebration as a respectful guest", unlocks: "Goyim Gold" },
+      { text: "Read a history of Jewish communities in your own country", unlocks: "Goyim Platinum" },
       { text: "Read about Israeli history from more than one perspective", unlocks: "Israeli" },
       { text: "Keep the task board going for 30 days straight", unlocks: "True Israeli" }
     ];
@@ -1502,7 +1502,7 @@
       if (snap && Array.isArray(snap.rows)) {
         snap.rows.forEach(function (r, i) { if (r.me) rank = "#" + (i + 1); });
       }
-      var text = "Goyem Rank\n" +
+      var text = "Goyim Ranked\n" +
         "Name: " + (nameInput.value.trim() || "Unnamed") + "\n" +
         "User ID: " + uid + "\n" +
         "EXP: " + totalPoints() + "\n" +

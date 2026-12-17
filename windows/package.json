@@ -1,8 +1,8 @@
 {
-  "name": "goyem-rank-windows",
+  "name": "goyim-ranked-windows",
   "version": "1.0.0",
   "private": true,
-  "description": "Windows desktop build of Goyem Rank",
+  "description": "Windows desktop build of Goyim Ranked",
   "main": "main.cjs",
   "scripts": {
     "copy-web": "node copy-web-assets.cjs",
@@ -19,8 +19,8 @@
     "tar": "8.1.9"
   },
   "build": {
-    "appId": "com.junglenoob99.goyemrank.windows",
-    "productName": "Goyem Rank",
+    "appId": "com.junglenoob99.goyimrank.windows",
+    "productName": "Goyim Ranked",
     "asar": true,
     "directories": {
       "output": "dist"
