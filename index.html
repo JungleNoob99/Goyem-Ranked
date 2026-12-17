@@ -926,10 +926,11 @@
     };
     var RPG_GEAR_SLOTS = ["Helmet", "Armor", "Boots", "Shield", "Trinket", "Weapon"];
 var RPG_RARITY = {
-  Scrap: { chance: 60 },
-  Clean: { chance: 25 },
-  New: { chance: 12 },
-  Mythical: { chance: 3 }
+  Scrap: { chance: 60, color: "#9e9e9e" },
+  Clean: { chance: 25, color: "#43a047" },
+  New: { chance: 12, color: "#1e88e5" },
+  Mythical: { chance: 3, color: "#8e24aa" }
+};
 };
 function rpgSet(key, setName, rarity, value, pieces) {
   return pieces.map(function (piece) {
@@ -1213,6 +1214,7 @@ var RPG_GEAR = [
         description.textContent = gear.name + " · " + gear.slot + " · +" + gear.hp +
           " HP · +" + Math.round(gear.defense * 100) + "% defense · Found from " +
           item.source + (equipped ? " · Equipped" : "");
+        description.style.color = RPG_RARITY[gear.rarity].color;
         var actions = document.createElement("span");
         description.textContent = "[" + gear.rarity + "] " + gear.name +
   (gear.set ? " (" + gear.set + " set)" : "") + " · " + gear.slot + " · +" + gear.hp +
