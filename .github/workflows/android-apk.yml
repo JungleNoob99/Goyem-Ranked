@@ -5,6 +5,7 @@ on:
     paths:
       - "android/**"
       - "avatars/**"
+      - "rpg-enemies/**"
       - "index.html"
       - ".github/workflows/android-apk.yml"
   workflow_dispatch:

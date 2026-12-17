@@ -361,6 +361,32 @@
   .share-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0 0 8px; }
   .pager { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
   .pager .hint { margin: 0 auto; }
+  .profile-tabs, .rpg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .profile-tabs button[aria-selected="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  .rpg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+  .rpg-stat { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+  .rpg-stat strong { display: block; font-size: 1.1rem; }
+  .rpg-health { height: 10px; border-radius: 99px; overflow: hidden; background: var(--line); margin-top: 8px; }
+  .rpg-health span { display: block; height: 100%; background: #368b53; transition: width 0.2s; }
+  .rpg-enemy-art {
+    display: grid;
+    place-items: center;
+    min-height: 120px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #202020;
+  }
+  .rpg-enemy-art img {
+    width: min(100%, 360px);
+    height: 120px;
+    object-fit: contain;
+    image-rendering: pixelated;
+  }
+  .rpg-log { max-height: 220px; overflow: auto; margin: 0; padding-left: 20px; }
+  .rpg-log li { margin-bottom: 6px; }
+  .rpg-type { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
 
   @media (prefers-reduced-motion: reduce) {
     .bar span { transition: none; }
@@ -384,6 +410,7 @@
     <a href="#board" data-link="board">Task board</a>
     <a href="#history" data-link="history">History</a>
     <a href="#rankings" data-link="rankings">Rankings</a>
+    <a href="#rpg" data-link="rpg">Goyim+</a>
   </nav>
 
   <!-- Ladder -->
@@ -409,6 +436,12 @@
 
   <!-- Profile -->
   <div id="view-profile" class="view" hidden>
+    <div class="profile-tabs" role="tablist" aria-label="Profile sections">
+      <button id="profile-details-tab" class="btn" type="button" role="tab" aria-selected="true">Profile</button>
+      <button id="profile-codes-tab" class="btn" type="button" role="tab" aria-selected="false">Codes</button>
+      <button id="profile-dev-tab" class="btn" type="button" role="tab" aria-selected="false" hidden>Dev Mode</button>
+    </div>
+    <div id="profile-details" role="tabpanel">
     <div class="card">
       <h2>Profile picture</h2>
       <p class="sub">Shown on your profile and in the rankings. Stored on this device only.</p>
@@ -443,7 +476,7 @@
     </div>
     <div class="card">
       <h2>Reset progress</h2>
-      <p class="sub">Clears your EXP, finished tasks, penalties and milestones. Your name, picture and user ID stay.</p>
+      <p class="sub">Clears your EXP, finished tasks, penalties, milestones and local battle progress. Your name, picture and user ID stay.</p>
       <button class="btn bad" id="reset-btn" type="button">Reset progress</button>
       <div id="reset-confirm" hidden>
         <p>Are you sure you want to delete your account? You will lose your progress to True Israeli!</p>
@@ -453,6 +486,26 @@
         </div>
       </div>
       <p class="hint" id="reset-status" role="status"></p>
+    </div>
+    </div>
+    <div id="profile-codes" role="tabpanel" hidden>
+      <div class="card">
+        <h2>Codes</h2>
+        <p class="sub">Enter a code to unlock local extras.</p>
+        <div class="field">
+          <label for="code-input">Code</label>
+          <input id="code-input" type="text" autocomplete="off" placeholder="Enter code">
+        </div>
+        <p id="code-status" class="hint" role="status"></p>
+      </div>
+    </div>
+    <div id="profile-dev" role="tabpanel" hidden>
+      <div class="card">
+        <h2>Dev Mode</h2>
+        <p class="sub">Offline testing panel. Changes here are local to this device.</p>
+        <p class="hint">Battles use bots and fictional NPCs only. EXP and rewards are not shared or redeemable.</p>
+        <p id="dev-status" class="hint" role="status"></p>
+      </div>
     </div>
   </div>
 
@@ -478,6 +531,7 @@
           <tbody id="rank-body"></tbody>
         </table>
       </div>
+
       <p class="hint" id="rank-updated" role="status"></p>
       <p class="hint" id="rank-you" style="margin-top: 8px; color: var(--fg);"></p>
       <div class="pager" id="rank-pager" hidden>
@@ -486,6 +540,66 @@
         <button class="btn" id="rank-next" type="button">Next</button>
         <button class="btn" id="rank-me" type="button">Show my rank</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Offline RPG -->
+  <div id="view-rpg" class="view" hidden>
+    <div class="card">
+      <h2>Goyim+ · RPG</h2>
+      <p class="sub">Each fight randomly selects a bot, offline player stand-in, or third-party NPC bundled with the app. There are no live players or servers; battle EXP and rank rewards stay local and fictional.</p>
+      <div class="field">
+        <label for="rpg-type">Choose your type</label>
+        <select id="rpg-type" class="rpg-type">
+          <option>Psychic</option>
+          <option>Dark</option>
+          <option>Earth</option>
+          <option>Air</option>
+          <option>Water</option>
+          <option>Wood</option>
+          <option>Fire</option>
+        </select>
+      </div>
+      <p class="hint" id="rpg-standing"></p>
+      <button id="rpg-find-fight" class="btn" type="button">Find random fight</button>
+    </div>
+    <div id="rpg-battle" class="card" hidden>
+      <h2 id="rpg-opponent-name">Opponent</h2>
+      <p class="sub" id="rpg-opponent-detail"></p>
+      <div class="rpg-enemy-art"><img id="rpg-opponent-sprite" alt=""></div>
+      <div class="rpg-grid">
+        <div class="rpg-stat">
+          <span class="stat-label">You</span>
+          <strong id="rpg-player-hp-label"></strong>
+          <div class="rpg-health" aria-hidden="true"><span id="rpg-player-hp-bar"></span></div>
+        </div>
+        <div class="rpg-stat">
+          <span class="stat-label">Opponent</span>
+          <strong id="rpg-enemy-hp-label"></strong>
+          <div class="rpg-health" aria-hidden="true"><span id="rpg-enemy-hp-bar"></span></div>
+        </div>
+      </div>
+      <p class="hint" id="rpg-status" role="status"></p>
+      <div class="rpg-actions" id="rpg-actions"></div>
+      <ol class="rpg-log" id="rpg-log" aria-live="polite"></ol>
+    </div>
+    <div class="card">
+      <h2>Rank rewards</h2>
+      <p class="sub">Fictional, cosmetic rewards only. Nothing here has real-world value.</p>
+      <p id="rpg-reward" class="hint"></p>
+    </div>
+    <div class="card">
+      <h2>Type matchups</h2>
+      <p class="sub">Strong matchups deal 25% more damage; weak matchups deal 25% less. Air has no type advantage or weakness.</p>
+      <ul class="list">
+        <li>Psychic: strong against Earth; weak to Dark</li>
+        <li>Dark: strong against Psychic; weak to Earth</li>
+        <li>Earth: strong against Fire; weak to Water</li>
+        <li>Water: strong against Earth; weak to Wood</li>
+        <li>Wood: strong against Water; weak to Fire</li>
+        <li>Fire: strong against Wood; weak to Earth</li>
+        <li>Air: no strengths or weaknesses</li>
+      </ul>
     </div>
   </div>
 
@@ -636,6 +750,12 @@
     var BOARD_KEY = "goyem-rank-board";
     var PEN_KEY = "goyem-rank-penalties";
     var MILE_KEY = "goyem-rank-milestones";
+    var BATTLE_EXP_KEY = "goyem-rank-battle-exp";
+    var RPG_OPPONENTS_KEY = "goyem-rank-rpg-opponents";
+    var RPG_TYPE_KEY = "goyem-rank-rpg-type";
+    var DEV_MODE_KEY = "goyem-rank-dev-mode";
+    var battleExp = Number(store(BATTLE_EXP_KEY) || 0);
+    if (!isFinite(battleExp)) battleExp = 0;
 
     function store(key) {
       try { return localStorage.getItem(key); } catch (e) { return null; }
@@ -742,7 +862,7 @@
     function totalPoints() {
       var lost = 0;
       penalties.forEach(function (p) { lost += p.pts || 0; });
-      return logPoints() - lost;
+      return logPoints() - lost + battleExp;
     }
 
     function tierFor(n) {
@@ -763,6 +883,402 @@
       if (exp < 0) return levelFor(exp);
       return Math.min(maxUnlockedLevel(), levelFor(exp));
     }
+
+    // RPG rewards and opponents are simulated and stored only on this device.
+    var RPG_TYPES = ["Psychic", "Dark", "Earth", "Air", "Water", "Wood", "Fire"];
+    var TYPE_STRONG = {
+      Psychic: ["Earth"],
+      Dark: ["Psychic"],
+      Earth: ["Fire"],
+      Air: [],
+      Water: ["Earth"],
+      Wood: ["Water"],
+      Fire: ["Wood"]
+    };
+    var TYPE_WEAK = {
+      Psychic: ["Dark"],
+      Dark: ["Earth"],
+      Earth: ["Water"],
+      Air: [],
+      Water: ["Wood"],
+      Wood: ["Fire"],
+      Fire: ["Earth"]
+    };
+    var RPG_BASE_OPPONENTS = [
+      { id: "npc-artillery", name: "Artillery Tank", kind: "Third-party NPC", type: "Fire", exp: 385, sprite: "rpg-enemies/ArtyTank.png" },
+      { id: "npc-light-t1", name: "Light Tank T1", kind: "Third-party NPC", type: "Psychic", exp: 85, sprite: "rpg-enemies/LightTank1.png" },
+      { id: "npc-light-t2", name: "Light Tank T2", kind: "Third-party NPC", type: "Dark", exp: 120, sprite: "rpg-enemies/LightTankMK2.png" },
+      { id: "npc-medium-t1", name: "Medium Tank T1", kind: "Third-party NPC", type: "Earth", exp: 145, sprite: "rpg-enemies/MediumTank_T1.png" },
+      { id: "npc-medium-t2", name: "Medium Tank T2", kind: "Third-party NPC", type: "Water", exp: 185, sprite: "rpg-enemies/MediumTank_T2.png" },
+      { id: "npc-turret", name: "Turret Tank", kind: "Third-party NPC", type: "Fire", exp: 285, sprite: "rpg-enemies/TurretTank2.png" },
+      { id: "npc-heavy-t1", name: "Heavy Tank T1", kind: "Third-party NPC", type: "Earth", exp: 485, sprite: "rpg-enemies/HeavyTank_T1.png" },
+      { id: "npc-heavy-t2", name: "Heavy Tank T2", kind: "Third-party NPC", type: "Dark", exp: 685, sprite: "rpg-enemies/HeavyTank_T2.png" },
+      { id: "npc-dean", name: "NAC Dean Tank", kind: "Third-party NPC", type: "Air", exp: 345, sprite: "rpg-enemies/NAC Dean Tank.png" },
+      { id: "npc-forlorn", name: "NCR Forlorn Tank", kind: "Third-party NPC", type: "Dark", exp: 725, sprite: "rpg-enemies/NCR Forlorn Tank.png" },
+      { id: "npc-petk", name: "PETK Tank", kind: "Third-party NPC", type: "Psychic", exp: 230, sprite: "rpg-enemies/PETK Tank.png" },
+      { id: "npc-hughes", name: "SEAP Hughes Tank", kind: "Third-party NPC", type: "Water", exp: 320, sprite: "rpg-enemies/SEAP Hughes Tank.png" },
+      { id: "npc-uea", name: "UEA PETK Tank", kind: "Third-party NPC", type: "Wood", exp: 550, sprite: "rpg-enemies/UEA PETK Tank.png" },
+      { id: "npc-sam-truck", name: "SAM Truck", kind: "Third-party NPC", type: "Air", exp: 300, sprite: "rpg-enemies/SamTruck.png" },
+      { id: "npc-truck", name: "Supply Truck", kind: "Third-party NPC", type: "Wood", exp: 45, sprite: "rpg-enemies/Truck.png" },
+      { id: "npc-aa-truck", name: "AA Truck", kind: "Third-party NPC", type: "Air", exp: 185, sprite: "rpg-enemies/AATruck.png" },
+      { id: "npc-missile-truck", name: "Missile Truck", kind: "Third-party NPC", type: "Fire", exp: 585, sprite: "rpg-enemies/MissileTruck.png" },
+      { id: "npc-cargo-medium", name: "Medium Cargo Truck", kind: "Third-party NPC", type: "Water", exp: 275, sprite: "rpg-enemies/Cargo_Medium.png" },
+      { id: "npc-cargo-heavy", name: "Heavy Cargo Truck", kind: "Third-party NPC", type: "Earth", exp: 425, sprite: "rpg-enemies/Cargo_Heavy.png" },
+      { id: "bot-standin-a", name: "Offline Player Stand-in A", kind: "Bot", type: "Psychic", exp: 85, sprite: "rpg-enemies/LightTank1.png" },
+      { id: "bot-standin-b", name: "Offline Player Stand-in B", kind: "Bot", type: "Dark", exp: 285, sprite: "rpg-enemies/MediumTank_T2.png" },
+      { id: "bot-standin-c", name: "Offline Player Stand-in C", kind: "Bot", type: "Fire", exp: 485, sprite: "rpg-enemies/HeavyTank_T1.png" }
+    ];
+    var savedRpgOpponents = readJSON(RPG_OPPONENTS_KEY, []);
+    if (!Array.isArray(savedRpgOpponents)) savedRpgOpponents = [];
+    var rpgOpponents = RPG_BASE_OPPONENTS.map(function (base) {
+      for (var i = 0; i < savedRpgOpponents.length; i++) {
+        var saved = savedRpgOpponents[i];
+        if (saved && saved.id === base.id) {
+          return {
+            id: base.id,
+            name: base.name,
+            kind: base.kind,
+            type: base.type,
+            sprite: base.sprite,
+            exp: isFinite(Number(saved.exp)) ? Number(saved.exp) : base.exp
+          };
+        }
+      }
+      return {
+        id: base.id,
+        name: base.name,
+        kind: base.kind,
+        type: base.type,
+        sprite: base.sprite,
+        exp: base.exp
+      };
+    });
+    put(RPG_OPPONENTS_KEY, JSON.stringify(rpgOpponents));
+
+    var rpgTypeSelect = document.getElementById("rpg-type");
+    var savedRpgType = store(RPG_TYPE_KEY);
+    if (RPG_TYPES.indexOf(savedRpgType) !== -1) rpgTypeSelect.value = savedRpgType;
+    rpgTypeSelect.addEventListener("change", function () {
+      put(RPG_TYPE_KEY, rpgTypeSelect.value);
+      renderRpgSummary();
+    });
+
+    var rpgBattle = null;
+    var rpgBattleView = document.getElementById("rpg-battle");
+    var rpgActions = document.getElementById("rpg-actions");
+    var rpgLog = document.getElementById("rpg-log");
+    var rpgStatus = document.getElementById("rpg-status");
+    var rpgStanding = document.getElementById("rpg-standing");
+    var rpgReward = document.getElementById("rpg-reward");
+
+    function rpgHpFor(exp, level) {
+      if (level < 1) return 100;
+      return 100 + 2 * level + Math.floor((Math.max(0, exp) % EXP_PER_LEVEL) / 20);
+    }
+
+    function rpgRewardFor(level) {
+      var reward;
+      if (level < 1) reward = "Enemy of the State badge";
+      else if (level <= 25) reward = "Bronze ration badge";
+      else if (level <= 50) reward = "Silver smoke-screen pin";
+      else if (level <= 75) reward = "Gold Mass Barrage emblem";
+      else if (level <= 100) reward = "Platinum campaign ribbon";
+      else if (level <= 120) reward = "All Fronts medal";
+      else reward = "Uncapped crown";
+      return "Rank " + level + " · " + reward + " (fictional, cosmetic only)";
+    }
+
+    function renderRpgSummary() {
+      var level = currentLevel();
+      var exp = totalPoints();
+      var tier = tierFor(level);
+      var perks = rpgPlayerPerks(level);
+      var perkNames = [];
+      if (perks.doubleRewards) {
+        perkNames.push("Enemy of the State: 100 HP and double win rewards");
+      } else {
+        if (perks.rations) perkNames.push("Rations");
+        if (perks.smoke) perkNames.push("Smoke Screen");
+        if (perks.barrage) perkNames.push("Mass Barrage");
+        if (perks.allFronts) perkNames.push("All Fronts");
+        if (perks.news) perkNames.push("Uncapped News");
+      }
+      rpgStanding.textContent = "Level " + level + " · " + tier.name + " · " +
+        rpgHpFor(exp, level) + " HP · " + exp + " EXP · Perks: " +
+        (perkNames.length ? perkNames.join(", ") : "none");
+      rpgReward.textContent = rpgRewardFor(level);
+    }
+
+    function rpgPlayerPerks(level) {
+      return {
+        rations: level >= 1,
+        smoke: level >= 26,
+        barrage: level >= 51,
+        allFronts: level >= 101,
+        news: level > 120,
+        doubleRewards: level < 1
+      };
+    }
+
+    function rpgTypeMultiplier(attackerType, defenderType) {
+      if ((TYPE_STRONG[attackerType] || []).indexOf(defenderType) !== -1) return 1.25;
+      if ((TYPE_WEAK[attackerType] || []).indexOf(defenderType) !== -1) return 0.75;
+      return 1;
+    }
+
+    function rpgDamage(base, attackerType, defenderType, defender) {
+      if (Math.random() < defender.evasion) {
+        return { damage: 0, dodged: true };
+      }
+      var defense = Math.max(0.5, 1 + defender.defense);
+      return {
+        damage: Math.max(1, Math.round(base * rpgTypeMultiplier(attackerType, defenderType) / defense)),
+        dodged: false
+      };
+    }
+
+    function renderRpgBattle() {
+      if (!rpgBattle) return;
+      document.getElementById("rpg-opponent-name").textContent =
+        rpgBattle.enemy.name + " · " + rpgBattle.enemy.kind;
+      document.getElementById("rpg-opponent-detail").textContent =
+        rpgBattle.enemy.type + " · Level " + rpgBattle.enemy.level;
+      var opponentSprite = document.getElementById("rpg-opponent-sprite");
+      opponentSprite.src = rpgBattle.enemy.sprite;
+      opponentSprite.alt = rpgBattle.enemy.name;
+      document.getElementById("rpg-player-hp-label").textContent =
+        "You · " + rpgBattle.player.hp + " / " + rpgBattle.player.maxHp + " HP";
+      document.getElementById("rpg-enemy-hp-label").textContent =
+        rpgBattle.enemy.hp + " / " + rpgBattle.enemy.maxHp + " HP";
+      document.getElementById("rpg-player-hp-bar").style.width =
+        Math.max(0, rpgBattle.player.hp / rpgBattle.player.maxHp * 100) + "%";
+      document.getElementById("rpg-enemy-hp-bar").style.width =
+        Math.max(0, rpgBattle.enemy.hp / rpgBattle.enemy.maxHp * 100) + "%";
+      rpgBattleView.hidden = false;
+      document.getElementById("rpg-find-fight").disabled = !rpgBattle.finished;
+      rpgActions.innerHTML = "";
+      if (rpgBattle.finished) return;
+
+      var actions = [
+        { id: "basic", label: "Basic · 15 damage", show: true },
+        { id: "fast", label: "Fast · 8 damage + evasion", show: true },
+        { id: "hard", label: "Hard · 25 damage, no evasion", show: true },
+        { id: "rations", label: "Rations · heal 100 HP", show: rpgBattle.perks.rations },
+        { id: "smoke", label: "Smoke screen · evasion up, defense down for 2 turns", show: rpgBattle.perks.smoke },
+        { id: "barrage", label: "Mass Barrage · 25 damage + recoil", show: rpgBattle.perks.barrage },
+        { id: "allFronts", label: "All fronts · defense up for 2 turns (2-turn cooldown)", show: rpgBattle.perks.allFronts },
+        { id: "news", label: "Uncapped News · lower enemy evasion/defense, boost attack", show: rpgBattle.perks.news }
+      ];
+      actions.forEach(function (action) {
+        if (!action.show) return;
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn";
+        button.textContent = action.label;
+        button.disabled = action.id === "allFronts" && rpgBattle.cooldowns.allFronts > 0;
+        if (action.id === "allFronts" && rpgBattle.cooldowns.allFronts > 0) {
+          button.textContent += " · " + rpgBattle.cooldowns.allFronts + " turn cooldown";
+        }
+        button.addEventListener("click", function () { playRpgTurn(action.id); });
+        rpgActions.appendChild(button);
+      });
+    }
+
+    function addRpgLog(text) {
+      var item = document.createElement("li");
+      item.textContent = text;
+      rpgLog.appendChild(item);
+      while (rpgLog.children.length > 12) rpgLog.removeChild(rpgLog.firstChild);
+    }
+
+    function beginRpgFight() {
+      var opponent = rpgOpponents[Math.floor(Math.random() * rpgOpponents.length)];
+      var enemyLevel = levelFor(opponent.exp);
+      var playerLevel = currentLevel();
+      var playerExp = totalPoints();
+      var enemyExp = Number(opponent.exp) || 0;
+      rpgBattle = {
+        player: {
+          hp: rpgHpFor(playerExp, playerLevel),
+          maxHp: rpgHpFor(playerExp, playerLevel),
+          type: rpgTypeSelect.value,
+          evasion: 0,
+          evasionTurns: 0,
+          defense: 0,
+          defenseTurns: 0
+        },
+        enemy: {
+          id: opponent.id,
+          name: opponent.name,
+          kind: opponent.kind,
+          sprite: opponent.sprite,
+          exp: enemyExp,
+          level: enemyLevel,
+          type: opponent.type,
+          hp: rpgHpFor(enemyExp, enemyLevel),
+          maxHp: rpgHpFor(enemyExp, enemyLevel),
+          evasion: 0,
+          evasionTurns: 0,
+          defense: 0,
+          defenseTurns: 0,
+          attack: 1,
+          attackTurns: 0
+        },
+        perks: rpgPlayerPerks(playerLevel),
+        cooldowns: { allFronts: 0 },
+        finished: false
+      };
+      rpgLog.innerHTML = "";
+      rpgStatus.textContent = "Fight started. Choose a move each turn.";
+      addRpgLog("You face " + opponent.name + " (" + opponent.kind + "), a fictional local opponent.");
+      renderRpgBattle();
+    }
+
+    function rpgAttack(attacker, defender, base, label) {
+      var result = rpgDamage(base, attacker.type, defender.type, defender);
+      if (result.dodged) {
+        addRpgLog((defender.name || "You") + " evaded " + (attacker.name || "your") + " " + label + ".");
+      } else {
+        defender.hp = Math.max(0, defender.hp - result.damage);
+        addRpgLog((attacker.name || "You") + " used " + label + " for " + result.damage + " damage.");
+      }
+      return result.damage;
+    }
+
+    function finishRpgFight(won) {
+      rpgBattle.finished = true;
+      var reward = won ? (rpgBattle.perks.doubleRewards ? 20 : 10) : 10;
+      if (won) {
+        battleExp += reward;
+        rpgBattle.enemy.exp -= reward;
+        rpgStatus.textContent = "Victory. You took " + reward + " EXP from the local " +
+          rpgBattle.enemy.kind + ". This is fictional, on-device progress.";
+        addRpgLog("Victory reward: +" + reward + " EXP.");
+      } else {
+        battleExp -= reward;
+        rpgBattle.enemy.exp += reward;
+        rpgStatus.textContent = "Defeat. The local " + rpgBattle.enemy.kind +
+          " took 10 EXP. This is fictional, on-device progress.";
+        addRpgLog("Defeat penalty: −10 EXP.");
+      }
+      for (var i = 0; i < rpgOpponents.length; i++) {
+        if (rpgOpponents[i].id === rpgBattle.enemy.id) {
+          rpgOpponents[i].exp = rpgBattle.enemy.exp;
+          break;
+        }
+      }
+      put(RPG_OPPONENTS_KEY, JSON.stringify(rpgOpponents));
+      put(BATTLE_EXP_KEY, String(battleExp));
+      renderRpgBattle();
+      renderRpgSummary();
+      renderLadder();
+      var next = document.createElement("button");
+      next.type = "button";
+      next.className = "btn";
+      next.textContent = "Find another fight";
+      next.addEventListener("click", beginRpgFight);
+      rpgActions.appendChild(next);
+    }
+
+    function playRpgTurn(action) {
+      if (!rpgBattle || rpgBattle.finished) return;
+      var player = rpgBattle.player;
+      var enemy = rpgBattle.enemy;
+      var message = "";
+
+      if (action === "rations") {
+        if (!rpgBattle.perks.rations) return;
+        var healed = Math.min(100, player.maxHp - player.hp);
+        player.hp += healed;
+        message = "Rations restored " + healed + " HP.";
+        addRpgLog(message);
+      } else if (action === "smoke") {
+        if (!rpgBattle.perks.smoke) return;
+        player.evasion = 0.5;
+        player.evasionTurns = 2;
+        player.defense = -0.2;
+        player.defenseTurns = 2;
+        addRpgLog("Smoke screen: evasion increased and defense lowered for 2 turns.");
+      } else if (action === "allFronts") {
+        if (!rpgBattle.perks.allFronts || rpgBattle.cooldowns.allFronts > 0) return;
+        player.defense = Math.max(player.defense, 0.3);
+        player.defenseTurns = 2;
+        rpgBattle.cooldowns.allFronts = 3;
+        addRpgLog("All fronts raised defense for 2 turns.");
+      } else if (action === "news") {
+        if (!rpgBattle.perks.news) return;
+        enemy.evasion = 0;
+        enemy.evasionTurns = 2;
+        enemy.defense = -0.2;
+        enemy.defenseTurns = 2;
+        enemy.attack = 1.25;
+        enemy.attackTurns = 2;
+        addRpgLog("Uncapped News lowered enemy evasion and defense, but boosted its attack for 2 turns.");
+      } else {
+        var baseDamage = action === "fast" ? 8 : action === "hard" || action === "barrage" ? 25 : 15;
+        if (action === "barrage" && !rpgBattle.perks.barrage) return;
+        if (action === "hard") {
+          player.evasion = 0;
+          player.evasionTurns = 0;
+          addRpgLog("Hard attack leaves you without evasion for the enemy's next attack.");
+        }
+        if (action === "fast") {
+          player.evasion = Math.max(player.evasion, 0.35);
+          player.evasionTurns = Math.max(player.evasionTurns, 1);
+        }
+        var damage = rpgAttack(player, enemy, baseDamage, action === "barrage" ? "Mass Barrage" :
+          action.charAt(0).toUpperCase() + action.slice(1) + " attack");
+        if (action === "barrage" && damage > 0) {
+          var recoil = Math.max(1, Math.round(damage * (1 / 8 + Math.random() * 3 / 8)));
+          player.hp = Math.max(0, player.hp - recoil);
+          addRpgLog("Mass Barrage recoil: " + recoil + " damage.");
+        }
+      }
+
+      if (enemy.hp <= 0) {
+        finishRpgFight(true);
+        return;
+      }
+      if (player.hp <= 0) {
+        finishRpgFight(false);
+        return;
+      }
+
+      var enemyAction = Math.random() < 0.25 ? "fast" : Math.random() < 0.5 ? "hard" : "basic";
+      var enemyBase = enemyAction === "fast" ? 8 : enemyAction === "hard" ? 25 : 15;
+      var enemyResult = rpgDamage(
+        enemyBase * enemy.attack,
+        enemy.type,
+        player.type,
+        player
+      );
+      if (enemyResult.dodged) {
+        addRpgLog("You evaded the " + enemyAction + " attack.");
+      } else {
+        player.hp = Math.max(0, player.hp - enemyResult.damage);
+        addRpgLog(enemy.name + " used a " + enemyAction + " attack for " + enemyResult.damage + " damage.");
+      }
+      if (enemyAction === "fast") {
+        enemy.evasion = Math.max(enemy.evasion, 0.35);
+        enemy.evasionTurns = Math.max(enemy.evasionTurns, 2);
+      } else if (enemyAction === "hard") {
+        enemy.evasion = 0;
+        enemy.evasionTurns = 2;
+      }
+
+      [player, enemy].forEach(function (fighter) {
+        if (fighter.evasionTurns > 0 && --fighter.evasionTurns === 0) fighter.evasion = 0;
+        if (fighter.defenseTurns > 0 && --fighter.defenseTurns === 0) fighter.defense = 0;
+      });
+      if (enemy.attackTurns > 0 && --enemy.attackTurns === 0) enemy.attack = 1;
+      if (rpgBattle.cooldowns.allFronts > 0) rpgBattle.cooldowns.allFronts--;
+
+      if (player.hp <= 0) finishRpgFight(false);
+      else renderRpgBattle();
+    }
+
+    document.getElementById("rpg-find-fight").addEventListener("click", beginRpgFight);
+    renderRpgSummary();
 
     // Pick the next pool task after `after` that is not on the board.
     // Used one-time tasks are skipped, and unused ones only come up occasionally.
@@ -849,6 +1365,7 @@
       barFill.style.width = (level > 0 ? (level / MAX) * 100 : 0).toFixed(1) + "%";
       var toNext = EXP_PER_LEVEL - (Math.max(0, pts) % EXP_PER_LEVEL);
       profileStanding.textContent = "Level " + level + " · " + tier.name + " · " + Math.max(0, pts) + " EXP · " + toNext + " EXP to next level";
+      renderRpgSummary();
 
       tierSections.forEach(function (ts) {
         var unlocked = ts.index < 0 || tierUnlocked(ts.index);
@@ -1539,15 +2056,67 @@
       put(PEN_KEY, "[]");
       put(MILE_KEY, "[]");
       put(BOARD_KEY, JSON.stringify(board));
+      battleExp = 0;
+      put(BATTLE_EXP_KEY, "0");
+      rpgOpponents = RPG_BASE_OPPONENTS.map(function (opponent) {
+        return {
+          id: opponent.id,
+          name: opponent.name,
+          kind: opponent.kind,
+          type: opponent.type,
+          sprite: opponent.sprite,
+          exp: opponent.exp
+        };
+      });
+      put(RPG_OPPONENTS_KEY, JSON.stringify(rpgOpponents));
+      rpgBattle = null;
+      rpgBattleView.hidden = true;
+      document.getElementById("rpg-find-fight").disabled = false;
       try { localStorage.removeItem(SNAP_KEY); } catch (e) {}
       resetConfirm.hidden = true;
       resetBtn.hidden = false;
-      resetStatus.textContent = "Progress reset.";
       renderBoard();
       renderFinished();
       renderMilestones();
       renderPenalties();
       renderLadder();
+      resetStatus.textContent = "Progress and local battle stats reset.";
+    });
+
+    // Profile sub-tabs and the local-only developer code.
+    var profileDetailsTab = document.getElementById("profile-details-tab");
+    var profileCodesTab = document.getElementById("profile-codes-tab");
+    var profileDevTab = document.getElementById("profile-dev-tab");
+    var profileDetails = document.getElementById("profile-details");
+    var profileCodes = document.getElementById("profile-codes");
+    var profileDev = document.getElementById("profile-dev");
+    var codeInput = document.getElementById("code-input");
+    var codeStatus = document.getElementById("code-status");
+    var devStatus = document.getElementById("dev-status");
+    var devModeUnlocked = store(DEV_MODE_KEY) === "true";
+    profileDevTab.hidden = !devModeUnlocked;
+    if (devModeUnlocked) devStatus.textContent = "Local demo controls unlocked on this device.";
+
+    function showProfileTab(tab) {
+      if (tab === "dev" && !devModeUnlocked) tab = "details";
+      profileDetails.hidden = tab !== "details";
+      profileCodes.hidden = tab !== "codes";
+      profileDev.hidden = tab !== "dev";
+      profileDetailsTab.setAttribute("aria-selected", tab === "details" ? "true" : "false");
+      profileCodesTab.setAttribute("aria-selected", tab === "codes" ? "true" : "false");
+      profileDevTab.setAttribute("aria-selected", tab === "dev" ? "true" : "false");
+    }
+
+    profileDetailsTab.addEventListener("click", function () { showProfileTab("details"); });
+    profileCodesTab.addEventListener("click", function () { showProfileTab("codes"); });
+    profileDevTab.addEventListener("click", function () { showProfileTab("dev"); });
+    codeInput.addEventListener("input", function () {
+      if (codeInput.value.trim().toLowerCase() !== "larper") return;
+      devModeUnlocked = true;
+      profileDevTab.hidden = false;
+      devStatus.textContent = "Local demo controls unlocked on this device.";
+      codeStatus.textContent = "Code accepted. Dev Mode is now available.";
+      put(DEV_MODE_KEY, "true");
     });
 
     // Routing by hash
@@ -1556,7 +2125,8 @@
       profile: document.getElementById("view-profile"),
       board: document.getElementById("view-board"),
       history: document.getElementById("view-history"),
-      rankings: document.getElementById("view-rankings")
+      rankings: document.getElementById("view-rankings"),
+      rpg: document.getElementById("view-rpg")
     };
     var links = document.querySelectorAll("nav.menu a[data-link]");
 

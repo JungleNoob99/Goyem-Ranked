@@ -47,6 +47,9 @@ tasks.register("copyWebAssets", Copy) {
     from(rootProject.file("../avatars")) {
         into "avatars"
     }
+    from(rootProject.file("../rpg-enemies")) {
+        into "rpg-enemies"
+    }
     into(layout.buildDirectory.dir("generated/webAssets"))
 }
 

@@ -3,7 +3,9 @@
 ## Android app
 
 The Android app is a native APK shell around the existing offline web app. Its
-progress and profile data are stored on the device.
+progress, profile data, RPG opponents, and battles are stored on the device.
+Goyim+ fights bots, offline player stand-ins, and third-party NPCs bundled with
+the app; it does not connect to live players or servers.
 
 To build an installable APK, run the **Build Android APK** workflow from the
 Actions tab. The signed APK is available as the `goyim-ranked-android`
