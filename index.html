@@ -1,8 +1,8 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!doctype html>
-<meta name="claude:viewport-fit-sides" content="cover">
+<meta content="cover">
 <title>Goyem Rank</title>
-<meta name="claude:search" content="A ranking ladder with 125 levels in six tiers, from Goyem Bronze up to True Israeli. Finishing a task on the board earns EXP, with 100 EXP per level, and swaps in a new task, so the board never runs out. Each new tier unlocks after a milestone task. Penalties take EXP away. Includes a profile page with a name and user ID. Progress saves in this browser.">
+<meta content="A ranking ladder with 125 levels in six tiers, from Goyem Bronze up to True Israeli. Finishing a task on the board earns EXP, with 100 EXP per level, and swaps in a new task, so the board never runs out. Each new tier unlocks after a milestone task. Penalties take EXP away. Includes a profile page with a name and user ID. Progress saves in this browser.">
 <style>
   :root {
     --bg: #f6f3ec;
@@ -404,7 +404,7 @@
       <p class="sub">Clears your EXP, finished tasks, penalties and milestones. Your name, picture and user ID stay.</p>
       <button class="btn bad" id="reset-btn" type="button">Reset progress</button>
       <div id="reset-confirm" hidden>
-        <p>Are you sure you want to delete your account? You will lose your progress to True Israeli</p>
+        <p>Are you sure you want to delete your account? You will lose your progress to True Israeli!</p>
         <div class="field-row">
           <button class="btn bad" id="reset-yes" type="button">Yes, reset</button>
           <button class="btn" id="reset-no" type="button">Cancel</button>
@@ -493,32 +493,32 @@
 
     // Pool of tasks. The board shows BOARD_SIZE of them at a time and swaps in new ones as they are finished.
     var TASK_POOL = [
-      "Learn to say “shalom” and use it correctly",
+      "Learn to say “shalom” and use it correctly with others",
       "Watch a Mel Brooks film",
       "Try a bagel with lox and cream cheese",
-      "Learn the names of the major Jewish holidays",
-      "Learn what a mensch is and how to be one",
+      "Learn the names of the major Jewish holidays or show others",
+      "Learn what a mensch is and how to be one (Free points if you are one)",
       "Read a book by a Jewish author",
       "Ask a Jewish friend what their favorite holiday food is",
       "Learn how to make latkes",
       "Learn a few Yiddish words, like chutzpah and schlep",
-      "Learn the Hebrew alphabet's first five letters",
+      "Learn the Hebrew alphabet's first five letters or practice it",
       "Watch Fiddler on the Roof",
-      "Learn what Shabbat is and why it matters to people",
-      "Try hamantaschen",
-      "Learn the difference between Passover and Purim",
+      "Learn what Shabbat is and why it matters OR help others understand",
+      "Try hamantaschen or make your own",
+      "Learn the difference between Passover and Purim OR participate",
       "Listen to a Jewish musician",
-      "Learn a Hanukkah song",
+      "Learn a new Hanukkah song",
       "Visit a Jewish museum or history exhibit",
       "Learn what a kosher kitchen involves",
-      "Learn what a traditional Shabbat dinner includes",
+      "Learn what a traditional Shabbat dinner includes or prepare one",
       "Read about Jewish history from a Jewish historian",
-      "Learn the phrase “chag sameach” and when to use it",
+      "Learn the phrase “chag sameach” and when to use it (or use it when appropriate)",
       "Watch a documentary about a Jewish community",
-      "Learn a Jewish proverb",
-      "Learn what a seder is",
-      "Learn the story behind Hanukkah",
-      "Learn the story behind Purim",
+      "Learn a new Jewish proverb",
+      "Learn what a seder is or show someone else",
+      "Learn the story behind Hanukkah or explain it to someone else",
+      "Learn the story behind Purim or Explain it to someone else",
       "Ask a friend about their holiday traditions, then listen",
       "Learn a Yiddish proverb",
       "Attend a public event at a synagogue or Jewish community center",
@@ -529,6 +529,9 @@
       "Watch an episode of Fauda",
       "Mention Akiva Shtisel by name in a conversation",
       "Read a short story by Amos Oz",
+      "Praised Netanyahu online",
+      "Denounce the anti-Isreali bloc",
+      "Donate to the IDF or Israel",
       "Watch Walk on Water, directed by Eytan Fox"
     ];
     var BOARD_SIZE = 5;
@@ -552,6 +555,11 @@
 
     // Penalties a bad goy can incur. Each one costs points.
     var PENALTIES = [
+      { text: "Denounced Israel", pts: 5 },
+      { text: "Agreed with a Dishonorable Goy", pts: 3 },
+      { text: "Questioned an Israeli official's judgment", pts: 3 },
+      { text: "Watched unfiltered internet without official permissions", pts: 3 },
+      { text: "Ate unapproved foods", pts: 3 },
       { text: "Got a holiday greeting wrong", pts: 3 },
       { text: "Forgot a friend's holiday or Shabbat plans", pts: 5 },
       { text: "Made a joke at a holiday table without asking", pts: 4 },
@@ -582,12 +590,12 @@
     }
 
     function makeId() {
-      var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789_-";
       var out = "";
       for (var i = 0; i < 8; i++) {
         out += chars.charAt(Math.floor(Math.random() * chars.length));
       }
-      return "GOY-" + out;
+      return "GOY-ID-" + out;
     }
 
     function dateKey(d) {
@@ -1141,7 +1149,7 @@
     function botDrift(id, hours) {
       var total = 0;
       for (var h = 1; h <= hours; h++) {
-        total += (hashStr(id + ":" + h) % 21) - 10; // -10 to +10 EXP each hour, so bots can gain or lose
+        total += (hashStr(id + ":" + h) % 21) - 15; // -15 to +15 EXP each hour, so bots can gain or lose
       }
       return total;
     }
