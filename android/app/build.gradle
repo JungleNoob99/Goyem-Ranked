@@ -2,6 +2,10 @@ plugins {
     id "com.android.application"
 }
 
+def releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+def releaseKeystorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+def appVersionCode = providers.gradleProperty("appVersionCode").getOrElse("1").toInteger()
+
 android {
     namespace "com.junglenoob99.goyemrank"
     compileSdk 35
@@ -10,8 +14,25 @@ android {
         applicationId "com.junglenoob99.goyemrank"
         minSdk 23
         targetSdk 35
-        versionCode 1
+        versionCode appVersionCode
         versionName "1.0"
+    }
+
+    signingConfigs {
+        release {
+            if (releaseKeystorePath) {
+                storeFile file(releaseKeystorePath)
+                storePassword releaseKeystorePassword
+                keyAlias "goyimranked"
+                keyPassword releaseKeystorePassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+        }
     }
 
     sourceSets {
