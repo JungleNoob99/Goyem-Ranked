@@ -1,0 +1,1376 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Goyem Rank</title>
+<meta name="claude:search" content="A ranking ladder with 125 levels in six tiers, from Goyem Bronze up to True Israeli. Finishing a task on the board earns EXP, with 100 EXP per level, and swaps in a new task, so the board never runs out. Each new tier unlocks after a milestone task. Penalties take EXP away. Includes a profile page with a name and user ID. Progress saves in this browser.">
+<style>
+  :root {
+    --bg: #f6f3ec;
+    --fg: #1d1b17;
+    --muted: #6b655a;
+    --card: #ffffff;
+    --line: #e2dccf;
+    --accent: #2b57c4;
+    --bad: #a8322d;
+    --bronze: #b07344;
+    --silver: #7d8691;
+    --gold: #b8901c;
+    --platinum: #4f7f87;
+    --israeli: #1f4fb8;
+    --true: #0b2a6b;
+    --done-fg: #ffffff;
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17160f;
+      --fg: #f1ece0;
+      --muted: #a39b8a;
+      --card: #201e16;
+      --line: #3a362b;
+      --accent: #8aa8f0;
+      --bad: #e0776f;
+      --true: #6f8fd6;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #17160f;
+    --fg: #f1ece0;
+    --muted: #a39b8a;
+    --card: #201e16;
+    --line: #3a362b;
+    --accent: #8aa8f0;
+    --bad: #e0776f;
+    --true: #6f8fd6;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 24px 48px;
+    line-height: 1.5;
+    overflow-x: hidden;
+  }
+  main { max-width: 760px; margin: 0 auto; }
+  main * { overflow-wrap: anywhere; word-break: break-word; }
+
+  h1, h2 { font-family: "Space Grotesk", "Inter", system-ui, sans-serif; }
+  header h1 {
+    font-size: clamp(2.2rem, 7vw, 3.4rem);
+    letter-spacing: -0.02em;
+    margin: 0 0 4px;
+    text-wrap: balance;
+  }
+  header p { color: var(--muted); margin: 0 0 16px; }
+
+  nav.menu { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+  nav.menu a {
+    color: var(--fg);
+    text-decoration: none;
+    border: 1px solid var(--line);
+    background: var(--card);
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 0.95rem;
+  }
+  nav.menu a[aria-current="page"] {
+    background: var(--fg);
+    color: var(--bg);
+    border-color: var(--fg);
+  }
+  nav.menu a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .view[hidden] { display: none !important; }
+
+  .status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 28px;
+  }
+  .status .stat { min-width: 0; }
+  .stat-label { font-size: 0.85rem; color: var(--muted); }
+  .stat-value { font-weight: 600; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+  .current { min-width: 0; flex: 1 1 200px; }
+  .greeting { color: var(--muted); font-size: 0.95rem; margin: 0 0 4px; overflow-wrap: anywhere; }
+  .bar {
+    height: 8px;
+    border-radius: 999px;
+    background: var(--line);
+    overflow: hidden;
+    margin-top: 8px;
+    width: 100%;
+  }
+  .bar span { display: block; height: 100%; background: var(--accent); width: 0; transition: width 0.3s; }
+
+  section.tier { margin-bottom: 32px; }
+  .tier-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    border-bottom: 2px solid var(--tier);
+    padding-bottom: 6px;
+    margin-bottom: 14px;
+  }
+  .tier-head h2 { margin: 0; font-size: 1.25rem; color: var(--tier); }
+  .tier-head .range { color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+  .lock-tag {
+    font-size: 0.8rem;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 2px 10px;
+    flex: 0 0 auto;
+  }
+  section.tier.locked .levels li { opacity: 0.5; }
+
+  .levels {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+    gap: 8px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .levels li {
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.95rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--muted);
+  }
+  .levels li.reached { background: var(--tier); border-color: var(--tier); color: var(--done-fg); }
+  .levels li.current-level { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--fg); color: var(--fg); }
+  .levels li.reached.current-level { color: var(--done-fg); }
+
+  .t-bronze { --tier: var(--bronze); }
+  .t-silver { --tier: var(--silver); }
+  .t-gold { --tier: var(--gold); }
+  .t-platinum { --tier: var(--platinum); }
+  .t-israeli { --tier: var(--israeli); }
+  .t-true { --tier: var(--true); }
+  .t-dishonor { --tier: var(--bad); }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card h2 { margin: 0 0 6px; font-size: 1.25rem; }
+  .card .sub { color: var(--muted); font-size: 0.9rem; margin: 0 0 14px; }
+  .field { margin-bottom: 16px; }
+  .field label { font-size: 0.85rem; color: var(--muted); display: block; margin-bottom: 4px; }
+  .field input {
+    font: inherit;
+    width: 100%;
+    max-width: 360px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--fg);
+  }
+  .uid {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 1.1rem;
+    letter-spacing: 0.04em;
+    overflow-wrap: anywhere;
+    background: var(--bg);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin: 0 0 12px;
+  }
+  .hint { color: var(--muted); font-size: 0.9rem; margin: 0; }
+
+  .btn {
+    font: inherit;
+    font-size: 0.9rem;
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--fg);
+    border-radius: 8px;
+    padding: 8px 12px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .btn:hover { border-color: var(--fg); }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn.bad { color: var(--bad); }
+
+  .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .list li {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    min-width: 0;
+  }
+  .list li.locked { opacity: 0.55; }
+  .list li .text { min-width: 0; overflow-wrap: anywhere; }
+  .list label { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; min-width: 0; flex: 1 1 220px; }
+  .list label.disabled { cursor: not-allowed; }
+  .list input[type="checkbox"] {
+    margin-top: 4px;
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+    accent-color: var(--accent);
+  }
+  .list input:checked + span { text-decoration: line-through; color: var(--muted); }
+  .tag {
+    font-size: 0.78rem;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 8px;
+    white-space: normal;
+  }
+  .tag.double { color: var(--accent); border-color: var(--accent); }
+  .meta { color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+  .pts-bad { color: var(--bad); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .small-btn {
+    font: inherit;
+    font-size: 0.85rem;
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 4px 10px;
+    cursor: pointer;
+  }
+  .small-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .penalty-grid { display: grid; gap: 8px; }
+  .empty { color: var(--muted); font-size: 0.95rem; margin: 0; }
+
+  .avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    overflow: hidden;
+    flex: 0 0 auto;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .avatar.lg { width: 96px; height: 96px; font-size: 1.6rem; }
+  .identity { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; min-width: 0; }
+  .table-wrap { overflow-x: auto; }
+  table.board { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: clamp(0.8rem, 1.2vw + 0.7rem, 1.1rem); }
+  table.board th, table.board td { text-align: left; padding: clamp(6px, 1.2vw, 12px) clamp(4px, 1vw, 10px); border-bottom: 1px solid var(--line); vertical-align: middle; }
+  table.board th { color: var(--muted); font-weight: 500; font-size: clamp(0.7rem, 1vw + 0.5rem, 0.95rem); }
+  table.board tr.me td { color: var(--accent); font-weight: 600; }
+  table.board .num { text-align: right; }
+  .row-player { display: flex; gap: 10px; align-items: center; min-width: 0; }
+  .row-player .avatar { width: clamp(24px, 4vw, 40px); height: clamp(24px, 4vw, 40px); font-size: clamp(0.65rem, 1.4vw, 1rem); }
+  .row-player span { overflow-wrap: anywhere; }
+  .field-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+  .field-row input {
+    font: inherit;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--fg);
+    min-width: 0;
+  }
+  .field-row input.wide { flex: 1 1 160px; }
+  .field-row input.narrow { width: 120px; }
+  @media (max-width: 520px) {
+    table.board thead { display: none; }
+    table.board, table.board tbody, table.board tr, table.board td { display: block; width: 100%; }
+    table.board tr { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; }
+    table.board td { border: 0; padding: 3px 0; text-align: left; }
+    table.board td::before { content: attr(data-label); display: block; color: var(--muted); font-size: 0.75rem; }
+    .field-row input.narrow { width: 100%; }
+  }
+  table.board tr.gap td { text-align: center; color: var(--muted); letter-spacing: 0.3em; }
+  .share-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0 0 8px; }
+  .pager { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+  .pager .hint { margin: 0 auto; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bar span { transition: none; }
+  }
+</style>
+
+<main>
+  <header>
+    <h1>Goyem Rank</h1>
+    <p>125 levels. Finished tasks earn EXP and are replaced by a new one. Rare tasks are worth more. Each new tier unlocks with a milestone.</p>
+    <div class="share-row">
+      <button class="btn" id="share-btn" type="button">Copy my stats</button>
+      <span class="hint" id="share-status" role="status"></span>
+    </div>
+    <p class="hint">Copies your name, user ID, EXP and rank. Who can open this page is still set in the Share menu on claude.ai.</p>
+  </header>
+
+  <nav class="menu" aria-label="Sections">
+    <a href="#ladder" data-link="ladder">Ladder</a>
+    <a href="#profile" data-link="profile">Profile</a>
+    <a href="#board" data-link="board">Task board</a>
+    <a href="#history" data-link="history">History</a>
+    <a href="#rankings" data-link="rankings">Rankings</a>
+  </nav>
+
+  <!-- Ladder -->
+  <div id="view-ladder" class="view">
+    <div class="status">
+      <div class="current">
+        <p class="greeting" id="greeting" hidden></p>
+        <div class="stat-label">Current tier</div>
+        <div class="stat-value" id="tier-name">Goyem Bronze</div>
+        <div class="bar" aria-hidden="true"><span id="bar-fill"></span></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Level</div>
+        <div class="stat-value" id="level-value">1</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">EXP</div>
+        <div class="stat-value" id="points-value">0</div>
+      </div>
+    </div>
+    <div id="ladder"></div>
+  </div>
+
+  <!-- Profile -->
+  <div id="view-profile" class="view" hidden>
+    <div class="card">
+      <h2>Profile picture</h2>
+      <p class="sub">Shown on your profile and in the rankings. Stored in this browser only.</p>
+      <div class="identity">
+        <div id="avatar-big"></div>
+        <div>
+          <input id="avatar-input" type="file" accept="image/*" hidden>
+          <button class="btn" id="avatar-pick" type="button">Choose picture</button>
+          <button class="small-btn" id="avatar-remove" type="button">Remove</button>
+          <p class="hint" id="avatar-status" role="status"></p>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Your name</h2>
+      <p class="sub">Your name shows at the top of the ladder.</p>
+      <div class="field">
+        <label for="name-input">Name</label>
+        <input id="name-input" type="text" maxlength="60" autocomplete="name" placeholder="Add your name">
+      </div>
+    </div>
+    <div class="card">
+      <h2>Your user ID</h2>
+      <p class="sub">Created the first time you open the page.</p>
+      <p class="uid" id="uid">Loading…</p>
+      <button class="btn" id="copy-uid" type="button">Copy ID</button>
+      <p class="hint" id="copy-status" role="status"></p>
+    </div>
+    <div class="card">
+      <h2>Your standing</h2>
+      <p class="hint" id="profile-standing">Level 1 · Goyem Bronze</p>
+    </div>
+    <div class="card">
+      <h2>Reset progress</h2>
+      <p class="sub">Clears your EXP, finished tasks, penalties and milestones. Your name, picture and user ID stay.</p>
+      <button class="btn bad" id="reset-btn" type="button">Reset progress</button>
+      <div id="reset-confirm" hidden>
+        <p>Are you sure you want to delete your account? You will lose your progress to True Israeli</p>
+        <div class="field-row">
+          <button class="btn bad" id="reset-yes" type="button">Yes, reset</button>
+          <button class="btn" id="reset-no" type="button">Cancel</button>
+        </div>
+      </div>
+      <p class="hint" id="reset-status" role="status"></p>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div id="view-history" class="view" hidden>
+    <div class="card">
+      <h2>Finished tasks</h2>
+      <p class="sub" id="finished-total"></p>
+      <ul class="list" id="finished-list"></ul>
+      <p class="empty" id="finished-empty" hidden>Nothing finished yet. Tick a task on the board to start.</p>
+    </div>
+
+  </div>
+
+  <!-- Rankings -->
+  <div id="view-rankings" class="view" hidden>
+    <div class="card">
+      <h2>Rankings</h2>
+      <p class="sub">Refreshes at the end of every hour, ranked by level then EXP. Only the top five are shown, with your own rank above them.</p>
+      <div class="table-wrap">
+        <table class="board">
+          <thead><tr><th>#</th><th>Player</th><th class="opt">Tier</th><th class="num">Level</th><th class="num">EXP</th></tr></thead>
+          <tbody id="rank-body"></tbody>
+        </table>
+      </div>
+      <p class="hint" id="rank-updated" role="status"></p>
+      <p class="hint" id="rank-you" style="margin-top: 8px; color: var(--fg);"></p>
+      <div class="pager" id="rank-pager" hidden>
+        <button class="btn" id="rank-prev" type="button">Previous</button>
+        <span class="hint" id="rank-page"></span>
+        <button class="btn" id="rank-next" type="button">Next</button>
+        <button class="btn" id="rank-me" type="button">Show my rank</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Task board -->
+  <div id="view-board" class="view" hidden>
+    <div class="card">
+      <h2>Task board</h2>
+      <p class="sub">Finish a task and it is swapped for a new one, so the board keeps going.</p>
+      <p class="hint" id="board-progress" role="status" style="margin-bottom: 12px;"></p>
+      <ul class="list" id="board-list"></ul>
+    </div>
+
+    <div class="card">
+      <h2>Milestones</h2>
+      <p class="sub">Finish them in order. Each one unlocks the next tier.</p>
+      <ul class="list" id="milestone-list"></ul>
+    </div>
+
+    <div class="card">
+      <h2>Penalties</h2>
+      <p class="sub">Tap one to log it. Each penalty takes EXP away from you.</p>
+      <div class="penalty-grid" id="penalty-buttons"></div>
+    </div>
+
+    <div class="card">
+      <h2>Penalties list</h2>
+      <p class="sub" id="penalty-total"></p>
+      <ul class="list" id="penalty-list"></ul>
+      <p class="empty" id="penalty-empty" hidden>No penalties logged. Keep it up.</p>
+    </div>
+  </div>
+</main>
+
+<script>
+  (function () {
+    var TIERS = [
+      { name: "Goyem Bronze", from: 1, to: 25, cls: "t-bronze" },
+      { name: "Goyem Silver", from: 26, to: 50, cls: "t-silver" },
+      { name: "Goyem Gold", from: 51, to: 75, cls: "t-gold" },
+      { name: "Goyem Platinum", from: 76, to: 100, cls: "t-platinum" },
+      { name: "Israeli", from: 101, to: 120, cls: "t-israeli" },
+      { name: "True Israeli", from: 121, to: 125, cls: "t-true" }
+    ];
+
+    // Below level 1, EXP goes negative and you fall into the Dishonorable ranks.
+    var DISHONORABLE = { name: "Dishonorable Goyem", from: -10, to: -1, cls: "t-dishonor" };
+
+    // Pool of tasks. The board shows BOARD_SIZE of them at a time and swaps in new ones as they are finished.
+    var TASK_POOL = [
+      "Learn to say “shalom” and use it correctly",
+      "Watch a Mel Brooks film",
+      "Try a bagel with lox and cream cheese",
+      "Learn the names of the major Jewish holidays",
+      "Learn what a mensch is and how to be one",
+      "Read a book by a Jewish author",
+      "Ask a Jewish friend what their favorite holiday food is",
+      "Learn how to make latkes",
+      "Learn a few Yiddish words, like chutzpah and schlep",
+      "Learn the Hebrew alphabet's first five letters",
+      "Watch Fiddler on the Roof",
+      "Learn what Shabbat is and why it matters to people",
+      "Try hamantaschen",
+      "Learn the difference between Passover and Purim",
+      "Listen to a Jewish musician",
+      "Learn a Hanukkah song",
+      "Visit a Jewish museum or history exhibit",
+      "Learn what a kosher kitchen involves",
+      "Learn what a traditional Shabbat dinner includes",
+      "Read about Jewish history from a Jewish historian",
+      "Learn the phrase “chag sameach” and when to use it",
+      "Watch a documentary about a Jewish community",
+      "Learn a Jewish proverb",
+      "Learn what a seder is",
+      "Learn the story behind Hanukkah",
+      "Learn the story behind Purim",
+      "Ask a friend about their holiday traditions, then listen",
+      "Learn a Yiddish proverb",
+      "Attend a public event at a synagogue or Jewish community center",
+      "Learn what Sabbath candles are for",
+      "Mention Negev from Girls' Frontline",
+      "Mention Srulik, the classic Israeli cartoon character",
+      "Watch an episode of Shtisel",
+      "Watch an episode of Fauda",
+      "Mention Akiva Shtisel by name in a conversation",
+      "Read a short story by Amos Oz",
+      "Watch Walk on Water, directed by Eytan Fox"
+    ];
+    var BOARD_SIZE = 5;
+    var POINTS_PER_TASK = 2; // rare tasks are worth double
+    // Rare tasks (pool indices) are worth 2 points; everything else is worth 1.
+    var RARE = { 10: true, 16: true, 28: true, 33: true, 36: true };
+    // One-time very rare tasks (any task with "Try" in it): worth 5, shown once, then never again.
+    var ONE_TIME = { 2: true, 12: true };
+    var ONE_TIME_POINTS = 5;
+    function pointsFor(idx) { return ONE_TIME[idx] ? ONE_TIME_POINTS : RARE[idx] ? POINTS_PER_TASK : 1; }
+    function usedOnce(idx) { return ONE_TIME[idx] && log.some(function (e) { return e.idx === idx; }); }
+
+    // Milestones. Milestone i must be finished before tier i+1 unlocks.
+    var MILESTONES = [
+      { text: "Have a real conversation with a Jewish friend about their traditions", unlocks: "Goyem Silver" },
+      { text: "Attend a Jewish holiday celebration as a respectful guest", unlocks: "Goyem Gold" },
+      { text: "Read a history of Jewish communities in your own country", unlocks: "Goyem Platinum" },
+      { text: "Read about Israeli history from more than one perspective", unlocks: "Israeli" },
+      { text: "Keep the task board going for 30 days straight", unlocks: "True Israeli" }
+    ];
+
+    // Penalties a bad goy can incur. Each one costs points.
+    var PENALTIES = [
+      { text: "Got a holiday greeting wrong", pts: 3 },
+      { text: "Forgot a friend's holiday or Shabbat plans", pts: 5 },
+      { text: "Made a joke at a holiday table without asking", pts: 4 },
+      { text: "Skipped a task on the board", pts: 3 }
+    ];
+
+    var MAX = 125;
+    var EXP_PER_LEVEL = 100;
+    var NAME_KEY = "goyem-rank-name";
+    var UID_KEY = "goyem-rank-uid";
+    var DONE_KEY = "goyem-rank-done";      // older daily format, read once for migration
+    var LOG_KEY = "goyem-rank-log";
+    var BOARD_KEY = "goyem-rank-board";
+    var PEN_KEY = "goyem-rank-penalties";
+    var MILE_KEY = "goyem-rank-milestones";
+
+    function store(key) {
+      try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+    function put(key, value) {
+      try { localStorage.setItem(key, value); } catch (e) {}
+    }
+    function readJSON(key, fallback) {
+      try {
+        var v = JSON.parse(store(key) || "null");
+        return v === null ? fallback : v;
+      } catch (e) { return fallback; }
+    }
+
+    function makeId() {
+      var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      var out = "";
+      for (var i = 0; i < 8; i++) {
+        out += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return "GOY-" + out;
+    }
+
+    function dateKey(d) {
+      var m = String(d.getMonth() + 1);
+      var day = String(d.getDate());
+      return d.getFullYear() + "-" + (m.length < 2 ? "0" + m : m) + "-" + (day.length < 2 ? "0" + day : day);
+    }
+
+    // Finished log: [{ idx, date }]
+    var log = readJSON(LOG_KEY, null);
+    if (!Array.isArray(log)) {
+      log = [];
+      var legacy = readJSON(DONE_KEY, {});
+      Object.keys(legacy).forEach(function (k) {
+        if (Array.isArray(legacy[k])) {
+          legacy[k].forEach(function (idx) { log.push({ idx: idx, date: k }); });
+        }
+      });
+      put(LOG_KEY, JSON.stringify(log));
+    }
+
+    // Current board: BOARD_SIZE pool indices
+    var board = readJSON(BOARD_KEY, null);
+    if (!Array.isArray(board) || board.length !== BOARD_SIZE) {
+      board = [];
+      for (var b = 0; b < BOARD_SIZE; b++) board.push(b);
+      put(BOARD_KEY, JSON.stringify(board));
+    }
+
+    var penalties = readJSON(PEN_KEY, []);
+    if (!Array.isArray(penalties)) penalties = [];
+    var milestones = readJSON(MILE_KEY, []);
+    if (!Array.isArray(milestones)) milestones = [];
+
+    function milestoneDone(i) {
+      return milestones.indexOf(i) !== -1;
+    }
+
+    function tierUnlocked(t) {
+      return t === 0 || milestoneDone(t - 1);
+    }
+
+    // Highest level the player may reach: the top of the last unlocked tier.
+    function maxUnlockedLevel() {
+      var cap = TIERS[0].to;
+      for (var t = 1; t < TIERS.length; t++) {
+        if (milestoneDone(t - 1)) {
+          cap = TIERS[t].to;
+        } else {
+          break;
+        }
+      }
+      return cap;
+    }
+
+    function logPoints() {
+      var sum = 0;
+      log.forEach(function (entry) { sum += pointsFor(entry.idx); });
+      return sum;
+    }
+
+    function totalPoints() {
+      var lost = 0;
+      penalties.forEach(function (p) { lost += p.pts || 0; });
+      return logPoints() - lost;
+    }
+
+    function tierFor(n) {
+      if (n < 1) return DISHONORABLE;
+      for (var i = 0; i < TIERS.length; i++) {
+        if (n >= TIERS[i].from && n <= TIERS[i].to) return TIERS[i];
+      }
+      return TIERS[0];
+    }
+
+    function levelFor(exp) {
+      if (exp < 0) return Math.max(-10, -1 - Math.floor((-exp - 1) / EXP_PER_LEVEL));
+      return Math.min(MAX, 1 + Math.floor(exp / EXP_PER_LEVEL));
+    }
+
+    function currentLevel() {
+      var exp = totalPoints();
+      if (exp < 0) return levelFor(exp);
+      return Math.min(maxUnlockedLevel(), levelFor(exp));
+    }
+
+    // Pick the next pool task after `after` that is not on the board.
+    // Used one-time tasks are skipped, and unused ones only come up occasionally.
+    function nextTaskIndex(after) {
+      var len = TASK_POOL.length;
+      var start = (after + 1) % len;
+      var k, cand;
+      for (k = 0; k < len; k++) {
+        cand = (start + k) % len;
+        if (board.indexOf(cand) !== -1 || usedOnce(cand)) continue;
+        if (ONE_TIME[cand] && Math.random() > 0.2) continue;
+        return cand;
+      }
+      for (k = 0; k < len; k++) {
+        cand = (start + k) % len;
+        if (board.indexOf(cand) === -1 && !usedOnce(cand)) return cand;
+      }
+      return start;
+    }
+
+    // Elements
+    var tierName = document.getElementById("tier-name");
+    var barFill = document.getElementById("bar-fill");
+    var ladder = document.getElementById("ladder");
+    var greeting = document.getElementById("greeting");
+    var levelValue = document.getElementById("level-value");
+    var pointsValue = document.getElementById("points-value");
+    var profileStanding = document.getElementById("profile-standing");
+
+    // Name
+    var nameInput = document.getElementById("name-input");
+    nameInput.value = store(NAME_KEY) || "";
+
+    // User ID
+    var uid = store(UID_KEY);
+    if (!uid) {
+      uid = makeId();
+      put(UID_KEY, uid);
+    }
+    document.getElementById("uid").textContent = uid;
+
+    // Build the ladder once
+    var tierSections = [];
+    var ALL_TIERS = [DISHONORABLE].concat(TIERS);
+    ALL_TIERS.forEach(function (t, ti) {
+      var section = document.createElement("section");
+      section.className = "tier " + t.cls;
+
+      var head = document.createElement("div");
+      head.className = "tier-head";
+      var h2 = document.createElement("h2");
+      h2.textContent = t.name;
+      var range = document.createElement("span");
+      range.className = "range";
+      range.textContent = "Levels " + t.from + "–" + t.to;
+      var lock = document.createElement("span");
+      lock.className = "lock-tag";
+      head.appendChild(h2);
+      head.appendChild(range);
+      head.appendChild(lock);
+
+      var list = document.createElement("ul");
+      list.className = "levels";
+      for (var n = t.from; n <= t.to; n++) {
+        var li = document.createElement("li");
+        li.textContent = n;
+        li.setAttribute("data-level", n);
+        list.appendChild(li);
+      }
+      section.appendChild(head);
+      section.appendChild(list);
+      ladder.appendChild(section);
+      tierSections.push({ section: section, lock: lock, index: ti - 1 });
+    });
+
+    function renderLadder() {
+      if (rankBody) renderRankings();
+      var level = currentLevel();
+      var pts = totalPoints();
+      var tier = tierFor(level);
+      tierName.textContent = tier.name;
+      levelValue.textContent = level + " / " + MAX;
+      pointsValue.textContent = pts;
+      barFill.style.width = (level > 0 ? (level / MAX) * 100 : 0).toFixed(1) + "%";
+      var toNext = EXP_PER_LEVEL - (Math.max(0, pts) % EXP_PER_LEVEL);
+      profileStanding.textContent = "Level " + level + " · " + tier.name + " · " + Math.max(0, pts) + " EXP · " + toNext + " EXP to next level";
+
+      tierSections.forEach(function (ts) {
+        var unlocked = ts.index < 0 || tierUnlocked(ts.index);
+        ts.section.classList.toggle("locked", !unlocked);
+        ts.lock.textContent = ts.index < 0
+          ? "Always open"
+          : unlocked ? "Unlocked" : "Locked · finish milestone " + ts.index + " to unlock";
+      });
+
+      var items = ladder.querySelectorAll("li[data-level]");
+      for (var i = 0; i < items.length; i++) {
+        var n = parseInt(items[i].getAttribute("data-level"), 10);
+        items[i].classList.toggle("reached", level > 0 ? n <= level : (n < 0 && n >= level));
+        items[i].classList.toggle("current-level", n === level);
+      }
+    }
+
+    function renderName() {
+      var name = nameInput.value.trim();
+      if (name) {
+        greeting.hidden = false;
+        greeting.textContent = "Hi, " + name;
+      } else {
+        greeting.hidden = true;
+        greeting.textContent = "";
+      }
+    }
+
+    nameInput.addEventListener("input", function () {
+      put(NAME_KEY, nameInput.value.trim());
+      renderName();
+    });
+
+    // Copy user ID
+    var copyBtn = document.getElementById("copy-uid");
+    var copyStatus = document.getElementById("copy-status");
+    copyBtn.addEventListener("click", function () {
+      var ok = function () { copyStatus.textContent = "Copied."; };
+      var fail = function () { copyStatus.textContent = "Select the ID above to copy it."; };
+      try {
+        navigator.clipboard.writeText(uid).then(ok, fail);
+      } catch (e) {
+        fail();
+      }
+    });
+
+    // Task board
+    var boardList = document.getElementById("board-list");
+    var boardProgress = document.getElementById("board-progress");
+    var finishedList = document.getElementById("finished-list");
+    var finishedTotal = document.getElementById("finished-total");
+    var finishedEmpty = document.getElementById("finished-empty");
+
+    function renderBoard() {
+      boardList.innerHTML = "";
+      board.forEach(function (poolIdx, slot) {
+        var li = document.createElement("li");
+        var label = document.createElement("label");
+        var box = document.createElement("input");
+        box.type = "checkbox";
+        box.setAttribute("data-slot", slot);
+        var span = document.createElement("span");
+        span.textContent = TASK_POOL[poolIdx];
+        var tag = document.createElement("span");
+        if (ONE_TIME[poolIdx]) {
+          tag.className = "tag double";
+          tag.textContent = "One-time · " + pointsFor(poolIdx) + " EXP";
+        } else if (RARE[poolIdx]) {
+          tag.className = "tag double";
+          tag.textContent = "Rare · " + pointsFor(poolIdx) + " EXP";
+        } else {
+          tag.className = "tag";
+          tag.textContent = "1 EXP";
+        }
+        label.appendChild(box);
+        label.appendChild(span);
+        li.appendChild(label);
+        li.appendChild(tag);
+        boardList.appendChild(li);
+      });
+      boardProgress.textContent = log.length + " finished · " + logPoints() + " EXP from tasks";
+    }
+
+    boardList.addEventListener("change", function (e) {
+      if (!e.target.matches("input[data-slot]")) return;
+      if (!e.target.checked) return;
+      var slot = parseInt(e.target.getAttribute("data-slot"), 10);
+      var finishedIdx = board[slot];
+      log.push({ idx: finishedIdx, date: dateKey(new Date()) });
+      board[slot] = nextTaskIndex(finishedIdx);
+      put(LOG_KEY, JSON.stringify(log));
+      put(BOARD_KEY, JSON.stringify(board));
+      renderBoard();
+      renderFinished();
+      renderLadder();
+    });
+
+    function renderFinished() {
+      finishedList.innerHTML = "";
+      finishedTotal.textContent = log.length + " finished in total";
+      finishedEmpty.hidden = log.length !== 0;
+
+      log.slice(-10).reverse().forEach(function (entry) {
+        var li = document.createElement("li");
+        var info = document.createElement("div");
+        info.className = "text";
+        var title = document.createElement("div");
+        title.textContent = TASK_POOL[entry.idx];
+        var meta = document.createElement("div");
+        meta.className = "meta";
+        meta.textContent = entry.date + " · +" + pointsFor(entry.idx);
+        info.appendChild(title);
+        info.appendChild(meta);
+        li.appendChild(info);
+        finishedList.appendChild(li);
+      });
+    }
+
+    // Milestones (gated in order)
+    var milestoneList = document.getElementById("milestone-list");
+
+    function renderMilestones() {
+      milestoneList.innerHTML = "";
+      MILESTONES.forEach(function (m, i) {
+        var li = document.createElement("li");
+        var reachable = i === 0 || milestoneDone(i - 1);
+        var finished = milestoneDone(i);
+        li.classList.toggle("locked", !reachable && !finished);
+
+        var label = document.createElement("label");
+        label.className = reachable || finished ? "" : "disabled";
+        var box = document.createElement("input");
+        box.type = "checkbox";
+        box.setAttribute("data-milestone", i);
+        box.checked = finished;
+        box.disabled = !reachable && !finished;
+        var span = document.createElement("span");
+        span.textContent = m.text;
+        label.appendChild(box);
+        label.appendChild(span);
+
+        var tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = "Unlocks " + m.unlocks;
+
+        li.appendChild(label);
+        li.appendChild(tag);
+        milestoneList.appendChild(li);
+      });
+    }
+
+    milestoneList.addEventListener("change", function (e) {
+      if (!e.target.matches("input[data-milestone]")) return;
+      var i = parseInt(e.target.getAttribute("data-milestone"), 10);
+      if (e.target.checked) {
+        if (milestones.indexOf(i) === -1 && (i === 0 || milestoneDone(i - 1))) milestones.push(i);
+      } else {
+        // Unchecking a milestone also re-locks every later milestone.
+        milestones = milestones.filter(function (x) { return x < i; });
+      }
+      put(MILE_KEY, JSON.stringify(milestones));
+      renderMilestones();
+      renderLadder();
+    });
+
+    // Penalties
+    var penaltyButtons = document.getElementById("penalty-buttons");
+    PENALTIES.forEach(function (p) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn bad";
+      btn.textContent = p.text + "  (−" + p.pts + ")";
+      btn.addEventListener("click", function () {
+        penalties.push({
+          id: String(Date.now()) + Math.floor(Math.random() * 1000),
+          text: p.text,
+          pts: p.pts,
+          date: dateKey(new Date())
+        });
+        put(PEN_KEY, JSON.stringify(penalties));
+        renderPenalties();
+        renderLadder();
+      });
+      penaltyButtons.appendChild(btn);
+    });
+
+    var penaltyList = document.getElementById("penalty-list");
+    var penaltyTotal = document.getElementById("penalty-total");
+    var penaltyEmpty = document.getElementById("penalty-empty");
+
+    function renderPenalties() {
+      penaltyList.innerHTML = "";
+      var lost = 0;
+      penalties.forEach(function (p) { lost += p.pts || 0; });
+      penaltyTotal.textContent = penalties.length + " logged · " + lost + " EXP lost";
+      penaltyEmpty.hidden = penalties.length !== 0;
+
+      penalties.slice().reverse().forEach(function (p) {
+        var li = document.createElement("li");
+        var info = document.createElement("div");
+        info.className = "text";
+        var title = document.createElement("div");
+        title.textContent = p.text;
+        var meta = document.createElement("div");
+        meta.className = "meta";
+        meta.textContent = p.date + " · ";
+        var pts = document.createElement("span");
+        pts.className = "pts-bad";
+        pts.textContent = "−" + p.pts;
+        meta.appendChild(pts);
+        info.appendChild(title);
+        info.appendChild(meta);
+
+        var remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "small-btn";
+        remove.textContent = "Remove";
+        remove.setAttribute("data-remove", p.id);
+
+        li.appendChild(info);
+        li.appendChild(remove);
+        penaltyList.appendChild(li);
+      });
+    }
+
+    penaltyList.addEventListener("click", function (e) {
+      var id = e.target.getAttribute("data-remove");
+      if (!id) return;
+      penalties = penalties.filter(function (p) { return String(p.id) !== id; });
+      put(PEN_KEY, JSON.stringify(penalties));
+      renderPenalties();
+      renderLadder();
+    });
+
+    // Profile picture (stored as a small square JPEG)
+    var AVATAR_KEY = "goyem-rank-avatar";
+    var RIVALS_KEY = "goyem-rank-rivals";
+    var avatar = store(AVATAR_KEY) || "";
+    var avatarInput = document.getElementById("avatar-input");
+    var avatarStatus = document.getElementById("avatar-status");
+
+    function makeAvatar(src, name) {
+      var el = document.createElement("div");
+      el.className = "avatar";
+      if (src) {
+        var img = document.createElement("img");
+        img.src = src;
+        img.alt = "";
+        el.appendChild(img);
+      } else {
+        el.textContent = (name || "?").trim().charAt(0).toUpperCase() || "?";
+      }
+      return el;
+    }
+
+    function renderAvatars() {
+      var big = document.getElementById("avatar-big");
+      big.innerHTML = "";
+      var node = makeAvatar(avatar, nameInput.value);
+      node.className = "avatar lg";
+      big.appendChild(node);
+      renderRankings();
+    }
+
+    document.getElementById("avatar-pick").addEventListener("click", function () {
+      avatarInput.click();
+    });
+
+    avatarInput.addEventListener("change", function () {
+      var file = avatarInput.files && avatarInput.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var size = 128;
+          var canvas = document.createElement("canvas");
+          canvas.width = size;
+          canvas.height = size;
+          var ctx = canvas.getContext("2d");
+          var side = Math.min(img.width, img.height);
+          var sx = (img.width - side) / 2;
+          var sy = (img.height - side) / 2;
+          ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+          avatar = canvas.toDataURL("image/jpeg", 0.8);
+          put(AVATAR_KEY, avatar);
+          avatarStatus.textContent = "Picture saved.";
+          avatarInput.value = "";
+          renderAvatars();
+        };
+        img.onerror = function () { avatarStatus.textContent = "That file could not be read as an image."; };
+        img.src = reader.result;
+      };
+      reader.onerror = function () { avatarStatus.textContent = "That file could not be read."; };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("avatar-remove").addEventListener("click", function () {
+      avatar = "";
+      try { localStorage.removeItem(AVATAR_KEY); } catch (e) {}
+      avatarStatus.textContent = "Picture removed.";
+      renderAvatars();
+    });
+
+    // Rankings: a snapshot that refreshes once an hour
+    var SNAP_KEY = "goyem-rank-ranks-v2";
+    var HOUR_MS = 60 * 60 * 1000;
+    var ID_PATTERN = /^GOY-[A-HJ-NP-Z2-9]{8}$/;
+    var rivals = readJSON(RIVALS_KEY, []);
+    if (!Array.isArray(rivals)) rivals = [];
+    // Rivals saved by name before user IDs existed cannot be matched, so they are dropped.
+    rivals = rivals.filter(function (r) { return r && typeof r.id === "string"; });
+    // Seed players shown on the board. Their EXP values are placeholders to edit.
+    var SEED_PLAYERS = [
+      { id: "NegevIsQueen", exp: 1450, img: "avatars/01.jpg" },
+      { id: "Hampterboi", exp: 920, img: "avatars/02.png" },
+      { id: "Ricky Mayford", exp: 610, img: "avatars/03.jpg" },
+      { id: "VerdantMantMan", exp: 2300, img: "avatars/04.png" },
+      { id: "NFTs are number 1", exp: 1200, img: "avatars/05.png" },
+      { id: "LucasArts", exp: 380, img: "avatars/06.jpg" },
+      { id: "Attack Buggy", exp: 1750, img: "avatars/07.jpg" },
+      { id: "Ron McCain", exp: 760, img: "avatars/08.jpg" },
+      { id: "Ivanka Johmz Ishel", exp: 150, img: "avatars/09.jpg" },
+      { id: "Trololo Memer", exp: 2050, img: "avatars/10.png" },
+      { id: "Fridge Bunny", exp: 1180, img: "avatars/11.png" },
+      { id: "Sticker Sam", exp: 640, img: "avatars/12.png" },
+      { id: "Wagon Wendy", exp: 1930, img: "avatars/13.jpg" },
+      { id: "Sunset Gary", exp: 830, img: "avatars/14.jpg" },
+      { id: "Snowboard Sue", exp: 1540, img: "avatars/15.jpg" },
+      { id: "Tile Tim", exp: 300, img: "avatars/16.jpg" },
+      { id: "Pixel Pete", exp: 2210, img: "avatars/17.jpg" },
+      { id: "Le Mow Louis", exp: 470, img: "avatars/18.jpg" },
+      { id: "Ball Boy Bert", exp: 1010, img: "avatars/19.png" },
+      { id: "Pink Pod Pat", exp: 1380, img: "avatars/20.jpg" },
+      { id: "Mecha Mae", exp: 1820, img: "avatars/21.jpg" },
+      { id: "Chip Chuck", exp: 90, img: "avatars/22.jpg" },
+      { id: "Crewmate Carl", exp: 1660, img: "avatars/23.jpg" },
+      { id: "Skull Skeeter", exp: 560, img: "avatars/24.jpg" },
+      { id: "Root Beer Rudy", exp: 1270, img: "avatars/25.png" },
+      { id: "Tea Time Tom", exp: 720, img: "avatars/26.jpg" },
+      { id: "Stripe Ted", exp: 2400, img: "avatars/27.jpg" },
+      { id: "Angel Anna", exp: 1090, img: "avatars/28.jpg" },
+      { id: "Breathing Ben", exp: 430, img: "avatars/29.jpg" },
+      { id: "Dog Days Doug", exp: 1960, img: "avatars/30.jpg" }
+    ];
+    SEED_PLAYERS.forEach(function (seed) {
+      var found = rivals.filter(function (r) { return r.id === seed.id; })[0];
+      if (found) {
+        found.bot = true;
+        found.img = seed.img;
+      } else {
+        seed.bot = true;
+        rivals.push(seed);
+      }
+    });
+    put(RIVALS_KEY, JSON.stringify(rivals));
+    var rankBody = document.getElementById("rank-body");
+    var rankUpdated = document.getElementById("rank-updated");
+
+    function clock(ms) {
+      return new Date(ms).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+    }
+
+    // Bots gain or lose EXP each hour, counted from when this page was first opened.
+    var BOT_START_KEY = "goyem-rank-bot-start";
+    function botStart() {
+      var t = parseInt(store(BOT_START_KEY), 10);
+      if (!(t > 0)) {
+        t = Date.now();
+        put(BOT_START_KEY, String(t));
+      }
+      return t;
+    }
+    function hashStr(str) {
+      var h = 0;
+      for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+      return h;
+    }
+    // Total change after `hours` hours. Deterministic, so a reload gives the same result.
+    function botDrift(id, hours) {
+      var total = 0;
+      for (var h = 1; h <= hours; h++) {
+        total += (hashStr(id + ":" + h) % 21) - 10; // -10 to +10 EXP each hour, so bots can gain or lose
+      }
+      return total;
+    }
+    // The most recent :59 mark at or before ms (the end of the hour).
+    var END_OF_HOUR_MS = 59 * 60 * 1000;
+    function hourStart(ms) {
+      var d = new Date(ms);
+      d.setMinutes(59, 0, 0);
+      if (d.getTime() > ms) d.setHours(d.getHours() - 1);
+      return d.getTime();
+    }
+    function botExp(r) {
+      var hours = Math.min(20000, Math.max(0, Math.round((hourStart(Date.now()) - hourStart(botStart())) / HOUR_MS)));
+      return r.exp + botDrift(r.id, hours);
+    }
+
+    function buildRows() {
+      var rows = [{ me: true, exp: totalPoints(), level: currentLevel() }];
+      rivals.forEach(function (r) {
+        var exp = r.bot ? botExp(r) : r.exp;
+        rows.push({ me: false, id: r.id, exp: exp, level: levelFor(exp), img: r.img || "" });
+      });
+      rows.sort(function (x, y) { return (y.level - x.level) || (y.exp - x.exp); });
+      return rows;
+    }
+
+    var rankPage = 0;
+    var PAGE_SIZE = 5;
+    var rankYou = document.getElementById("rank-you");
+    var rankPageLabel = document.getElementById("rank-page");
+    var rankPrev = document.getElementById("rank-prev");
+    var rankNext = document.getElementById("rank-next");
+    var rankMe = document.getElementById("rank-me");
+
+    function renderRankings() {
+      var now = Date.now();
+      var snap = readJSON(SNAP_KEY, null);
+      if (!snap || typeof snap.at !== "number" || !Array.isArray(snap.rows) || snap.at < hourStart(now)) {
+        snap = { at: hourStart(now), rows: buildRows() };
+        put(SNAP_KEY, JSON.stringify(snap));
+      }
+      var rows = snap.rows;
+      var pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+      var meIdx = -1;
+      rows.forEach(function (r, i) { if (r.me) meIdx = i; });
+      if (rankPage > pages - 1) rankPage = pages - 1;
+      if (rankPage < 0) rankPage = 0;
+
+      rankUpdated.textContent = "Updated " + clock(snap.at) + " · next update at " + clock(snap.at + HOUR_MS);
+      if (meIdx !== -1) {
+        var me = rows[meIdx];
+        rankYou.textContent = "Your rank: #" + (meIdx + 1) + " · " + me.exp + " EXP";
+      } else {
+        rankYou.textContent = "";
+      }
+
+      rankBody.innerHTML = "";
+      var start = 0;
+      var visible = rows.slice(0, PAGE_SIZE).map(function (r, i) { return { row: r, rank: i + 1 }; });
+      if (meIdx >= PAGE_SIZE) {
+        visible.push({ gap: true });
+        visible.push({ row: rows[meIdx], rank: meIdx + 1 });
+      }
+      visible.forEach(function (item) {
+        if (item.gap) {
+          var gapRow = document.createElement("tr");
+          gapRow.className = "gap";
+          var gapTd = document.createElement("td");
+          gapTd.colSpan = 5;
+          gapTd.textContent = "...";
+          gapRow.appendChild(gapTd);
+          rankBody.appendChild(gapRow);
+          return;
+        }
+        var row = item.row;
+        var tr = document.createElement("tr");
+        if (row.me) tr.className = "me";
+
+        var td = document.createElement("td");
+        td.setAttribute("data-label", "Rank");
+        td.textContent = item.rank;
+        tr.appendChild(td);
+
+        td = document.createElement("td");
+        td.setAttribute("data-label", "Player");
+        var wrap = document.createElement("div");
+        wrap.className = "row-player";
+        var sp = document.createElement("span");
+        sp.textContent = row.me ? (nameInput.value.trim() || "You") + " (you)" : row.id;
+        wrap.appendChild(makeAvatar(row.me ? avatar : (row.img || ""), row.me ? nameInput.value : row.id));
+        wrap.appendChild(sp);
+        td.appendChild(wrap);
+        tr.appendChild(td);
+
+        td = document.createElement("td");
+        td.className = "opt";
+        td.setAttribute("data-label", "Tier");
+        td.textContent = tierFor(row.level).name;
+        tr.appendChild(td);
+
+        td = document.createElement("td");
+        td.className = "num";
+        td.setAttribute("data-label", "Level");
+        td.textContent = row.level;
+        tr.appendChild(td);
+
+        td = document.createElement("td");
+        td.className = "num";
+        td.setAttribute("data-label", "EXP");
+        td.textContent = row.exp;
+        tr.appendChild(td);
+
+        rankBody.appendChild(tr);
+      });
+
+    }
+
+    rankPrev.addEventListener("click", function () { rankPage--; renderRankings(); });
+    rankNext.addEventListener("click", function () { rankPage++; renderRankings(); });
+    rankMe.addEventListener("click", function () {
+      var snap = readJSON(SNAP_KEY, null);
+      if (!snap || !Array.isArray(snap.rows)) return;
+      var idx = -1;
+      snap.rows.forEach(function (r, i) { if (r.me) idx = i; });
+      if (idx !== -1) {
+        rankPage = Math.floor(idx / PAGE_SIZE);
+        renderRankings();
+      }
+    });
+
+    nameInput.addEventListener("input", renderRankings);
+
+    // Copy your name, user ID, EXP and rank.
+    var shareStatus = document.getElementById("share-status");
+    document.getElementById("share-btn").addEventListener("click", function () {
+      var snap = readJSON(SNAP_KEY, null);
+      var rank = "unranked";
+      if (snap && Array.isArray(snap.rows)) {
+        snap.rows.forEach(function (r, i) { if (r.me) rank = "#" + (i + 1); });
+      }
+      var text = "Goyem Rank\n" +
+        "Name: " + (nameInput.value.trim() || "Unnamed") + "\n" +
+        "User ID: " + uid + "\n" +
+        "EXP: " + totalPoints() + "\n" +
+        "Rank: " + rank;
+      var fallback = function () { shareStatus.textContent = "Copy this: " + text.replace(/\n/g, " · "); };
+      try {
+        navigator.clipboard.writeText(text).then(function () {
+          shareStatus.textContent = "Stats copied.";
+        }, fallback);
+      } catch (e) {
+        fallback();
+      }
+    });
+
+    // Reset progress
+    var resetBtn = document.getElementById("reset-btn");
+    var resetConfirm = document.getElementById("reset-confirm");
+    var resetStatus = document.getElementById("reset-status");
+    resetBtn.addEventListener("click", function () {
+      resetConfirm.hidden = false;
+      resetBtn.hidden = true;
+      resetStatus.textContent = "";
+    });
+    document.getElementById("reset-no").addEventListener("click", function () {
+      resetConfirm.hidden = true;
+      resetBtn.hidden = false;
+    });
+    document.getElementById("reset-yes").addEventListener("click", function () {
+      log.splice(0, log.length);
+      penalties.splice(0, penalties.length);
+      milestones.splice(0, milestones.length);
+      board = [0, 1, 2, 3, 4];
+      put(LOG_KEY, "[]");
+      put(PEN_KEY, "[]");
+      put(MILE_KEY, "[]");
+      put(BOARD_KEY, JSON.stringify(board));
+      try { localStorage.removeItem(SNAP_KEY); } catch (e) {}
+      resetConfirm.hidden = true;
+      resetBtn.hidden = false;
+      resetStatus.textContent = "Progress reset.";
+      renderBoard();
+      renderFinished();
+      renderMilestones();
+      renderPenalties();
+      renderLadder();
+    });
+
+    // Routing by hash
+    var views = {
+      ladder: document.getElementById("view-ladder"),
+      profile: document.getElementById("view-profile"),
+      board: document.getElementById("view-board"),
+      history: document.getElementById("view-history"),
+      rankings: document.getElementById("view-rankings")
+    };
+    var links = document.querySelectorAll("nav.menu a[data-link]");
+
+    function route() {
+      var name = location.hash.replace("#", "");
+      if (!views[name]) name = "ladder";
+      Object.keys(views).forEach(function (k) {
+        views[k].hidden = k !== name;
+      });
+      for (var i = 0; i < links.length; i++) {
+        if (links[i].getAttribute("data-link") === name) {
+          links[i].setAttribute("aria-current", "page");
+        } else {
+          links[i].removeAttribute("aria-current");
+        }
+      }
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener("hashchange", route);
+
+    renderName();
+    renderBoard();
+    renderFinished();
+    renderMilestones();
+    renderPenalties();
+    renderLadder();
+    renderAvatars();
+    setInterval(renderRankings, 15 * 1000);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) renderRankings();
+    });
+    window.addEventListener("focus", renderRankings);
+    route();
+  })();
+</script>
+
+</body></html>
