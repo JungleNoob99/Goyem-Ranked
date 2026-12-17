@@ -1,0 +1,41 @@
+{
+  "name": "goyem-rank-windows",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Windows desktop build of Goyem Rank",
+  "main": "main.cjs",
+  "scripts": {
+    "copy-web": "node copy-web-assets.cjs",
+    "dist:win": "npm run copy-web && electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "45.8.0",
+    "electron-builder": "26.18.0"
+  },
+  "overrides": {
+    "glob": "15.0.5",
+    "minimatch": "11.0.13",
+    "semver": "7.8.6",
+    "tar": "8.1.9"
+  },
+  "build": {
+    "appId": "com.junglenoob99.goyemrank.windows",
+    "productName": "Goyem Rank",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "web/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    }
+  }
+}

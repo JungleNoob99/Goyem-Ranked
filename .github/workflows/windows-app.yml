@@ -1,0 +1,42 @@
+name: Build Windows app
+
+on:
+  push:
+    paths:
+      - "windows/**"
+      - "avatars/**"
+      - "index.html"
+      - ".github/workflows/windows-app.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: windows/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: windows
+
+      - name: Build portable Windows app
+        run: npm run dist:win
+        working-directory: windows
+
+      - name: Upload Windows app
+        uses: actions/upload-artifact@v4
+        with:
+          name: goyem-rank-windows
+          path: windows/dist/*.exe
+          if-no-files-found: error

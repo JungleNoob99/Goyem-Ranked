@@ -2,7 +2,7 @@
 <!doctype html>
 <meta name="Jungle's Goy Ranker" content="cover">
 <title>Goyem Rank</title>
-<meta name="Goyem Ranker" content="A ranking ladder with 125 levels in six tiers, from Goyem Bronze up to True Israeli. Finishing a task on the board earns EXP, with 100 EXP per level, and swaps in a new task, so the board never runs out. Each new tier unlocks after a milestone task. Penalties take EXP away. Includes a profile page with a name and user ID. Progress saves in this browser.">
+<meta name="Goyem Ranker" content="A ranking ladder with 125 levels in six tiers, from Goyem Bronze up to True Israeli. Finishing a task on the board earns EXP, with 100 EXP per level, and swaps in a new task, so the board never runs out. Each new tier unlocks after a milestone task. Penalties take EXP away. Includes a profile page with a name and user ID. Progress saves on this device.">
 <style>
   :root {
     --bg: #f6f3ec;
@@ -369,7 +369,7 @@
   <div id="view-profile" class="view" hidden>
     <div class="card">
       <h2>Profile picture</h2>
-      <p class="sub">Shown on your profile and in the rankings. Stored in this browser only.</p>
+      <p class="sub">Shown on your profile and in the rankings. Stored on this device only.</p>
       <div class="identity">
         <div id="avatar-big"></div>
         <div>
@@ -587,6 +587,27 @@
         var v = JSON.parse(store(key) || "null");
         return v === null ? fallback : v;
       } catch (e) { return fallback; }
+    }
+
+    function copyText(text) {
+      var legacyCopy = function () {
+        var field = document.createElement("textarea");
+        field.value = text;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        var copied = document.execCommand("copy");
+        field.remove();
+        return copied;
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).catch(function () {
+          if (!legacyCopy()) throw new Error("Clipboard unavailable");
+        });
+      }
+      return legacyCopy() ? Promise.resolve() : Promise.reject(new Error("Clipboard unavailable"));
     }
 
     function makeId() {
@@ -807,7 +828,7 @@
       var ok = function () { copyStatus.textContent = "Copied."; };
       var fail = function () { copyStatus.textContent = "Select the ID above to copy it."; };
       try {
-        navigator.clipboard.writeText(uid).then(ok, fail);
+        copyText(uid).then(ok, fail);
       } catch (e) {
         fail();
       }
@@ -1297,7 +1318,7 @@
         "Rank: " + rank;
       var fallback = function () { shareStatus.textContent = "Copy this: " + text.replace(/\n/g, " · "); };
       try {
-        navigator.clipboard.writeText(text).then(function () {
+        copyText(text).then(function () {
           shareStatus.textContent = "Stats copied.";
         }, fallback);
       } catch (e) {

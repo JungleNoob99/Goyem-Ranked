@@ -1,0 +1,34 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "com.junglenoob99.goyemrank"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.junglenoob99.goyemrank"
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName "1.0"
+    }
+
+    sourceSets {
+        main {
+            assets.srcDir "$buildDir/generated/webAssets"
+        }
+    }
+}
+
+tasks.register("copyWebAssets", Copy) {
+    from(rootProject.file("../index.html"))
+    from(rootProject.file("../avatars")) {
+        into "avatars"
+    }
+    into(layout.buildDirectory.dir("generated/webAssets"))
+}
+
+tasks.named("preBuild").configure {
+    dependsOn("copyWebAssets")
+}
