@@ -41,7 +41,7 @@ jobs:
         run: gradle --no-daemon assembleDebug -PappVersionCode=${{ github.run_number }}
 
       - name: Name APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk android/Goyim_Ranked-debug.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk android/Goyim_Ranked-debugV1.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
