@@ -11,6 +11,8 @@ artifact. For local builds, install Android SDK 35 and Gradle 8.10.2, then run
 `gradle --no-daemon assembleDebug` from the `android` directory. The APK is
 written to `android/app/build/outputs/apk/debug/app-debug.apk`.
 
+The current installable APK is also checked in at `android/Goyem_Ranked-debug.apk`.
+
 Install the downloaded APK on an Android device to use the app offline.
 
 ## Windows app
