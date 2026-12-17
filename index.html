@@ -286,6 +286,48 @@
   .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .avatar.lg { width: 96px; height: 96px; font-size: 1.6rem; }
   .identity { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; min-width: 0; }
+  .crop-overlay {
+    position: fixed;
+    z-index: 1000;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgb(0 0 0 / 72%);
+  }
+  .crop-card {
+    width: min(100%, 400px);
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    background: var(--card);
+    color: var(--fg);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .crop-card h2 { margin: 0 0 6px; font-size: 1.25rem; }
+  .crop-card .sub { margin: 0 0 16px; color: var(--muted); font-size: 0.9rem; }
+  .crop-viewport {
+    position: relative;
+    width: min(100%, 320px);
+    aspect-ratio: 1;
+    margin: 0 auto 16px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: #111;
+    touch-action: none;
+    cursor: move;
+  }
+  .crop-viewport img {
+    position: absolute;
+    max-width: none;
+    user-select: none;
+    -webkit-user-drag: none;
+    pointer-events: none;
+  }
+  .crop-zoom { width: 100%; accent-color: var(--accent); }
+  .crop-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
   .table-wrap { overflow-x: auto; }
   table.board { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: clamp(0.8rem, 1.2vw + 0.7rem, 1.1rem); }
   table.board th, table.board td { text-align: left; padding: clamp(6px, 1.2vw, 12px) clamp(4px, 1vw, 10px); border-bottom: 1px solid var(--line); vertical-align: middle; }
@@ -476,6 +518,25 @@
     </div>
   </div>
 </main>
+
+<div id="avatar-crop-dialog" class="crop-overlay" role="dialog" aria-modal="true" aria-labelledby="avatar-crop-title" hidden>
+  <section class="crop-card">
+    <h2 id="avatar-crop-title">Crop profile picture</h2>
+    <p class="sub">Drag the image to position it, or use the slider to zoom.</p>
+    <div id="avatar-crop-viewport" class="crop-viewport">
+      <img id="avatar-crop-preview" alt="">
+    </div>
+    <div class="field">
+      <label for="avatar-crop-zoom">Zoom</label>
+      <input id="avatar-crop-zoom" class="crop-zoom" type="range" min="1" max="3" step="0.01" value="1">
+    </div>
+    <div class="crop-actions">
+      <button id="avatar-crop-cancel" class="btn" type="button">Cancel</button>
+      <button id="avatar-crop-save" class="btn" type="button">Save picture</button>
+    </div>
+    <p id="avatar-crop-status" class="hint" role="status"></p>
+  </section>
+</div>
 
 <script>
   (function () {
@@ -1028,6 +1089,18 @@
     var avatar = store(AVATAR_KEY) || "";
     var avatarInput = document.getElementById("avatar-input");
     var avatarStatus = document.getElementById("avatar-status");
+    var avatarPickButton = document.getElementById("avatar-pick");
+    var cropDialog = document.getElementById("avatar-crop-dialog");
+    var cropViewport = document.getElementById("avatar-crop-viewport");
+    var cropPreview = document.getElementById("avatar-crop-preview");
+    var cropZoom = document.getElementById("avatar-crop-zoom");
+    var cropStatus = document.getElementById("avatar-crop-status");
+    var cropSource = null;
+    var cropOffsetX = 0;
+    var cropOffsetY = 0;
+    var cropPointerId = null;
+    var cropPointerX = 0;
+    var cropPointerY = 0;
 
     function makeAvatar(src, name) {
       var el = document.createElement("div");
@@ -1052,7 +1125,91 @@
       renderRankings();
     }
 
-    document.getElementById("avatar-pick").addEventListener("click", function () {
+    function updateCropPreview() {
+      if (!cropSource) return;
+      var viewportSize = cropViewport.clientWidth;
+      if (!viewportSize) return;
+
+      var zoom = Number(cropZoom.value);
+      var scale = Math.max(
+        viewportSize / cropSource.naturalWidth,
+        viewportSize / cropSource.naturalHeight
+      ) * zoom;
+      var imageWidth = cropSource.naturalWidth * scale;
+      var imageHeight = cropSource.naturalHeight * scale;
+      var maxOffsetX = Math.max(0, (imageWidth - viewportSize) / 2);
+      var maxOffsetY = Math.max(0, (imageHeight - viewportSize) / 2);
+      cropOffsetX = Math.max(-maxOffsetX, Math.min(maxOffsetX, cropOffsetX));
+      cropOffsetY = Math.max(-maxOffsetY, Math.min(maxOffsetY, cropOffsetY));
+
+      cropPreview.style.width = imageWidth + "px";
+      cropPreview.style.height = imageHeight + "px";
+      cropPreview.style.left = (viewportSize - imageWidth) / 2 + cropOffsetX + "px";
+      cropPreview.style.top = (viewportSize - imageHeight) / 2 + cropOffsetY + "px";
+    }
+
+    function openAvatarCrop(image) {
+      cropSource = image;
+      cropOffsetX = 0;
+      cropOffsetY = 0;
+      cropZoom.value = "1";
+      cropStatus.textContent = "";
+      cropPreview.src = image.src;
+      cropDialog.hidden = false;
+      document.body.style.overflow = "hidden";
+      updateCropPreview();
+      cropZoom.focus();
+    }
+
+    function closeAvatarCrop() {
+      cropDialog.hidden = true;
+      cropSource = null;
+      cropPreview.removeAttribute("src");
+      avatarInput.value = "";
+      document.body.style.overflow = "";
+      avatarPickButton.focus();
+    }
+
+    function saveAvatarCrop() {
+      if (!cropSource) return;
+
+      var viewportSize = cropViewport.clientWidth;
+      var scale = Math.max(
+        viewportSize / cropSource.naturalWidth,
+        viewportSize / cropSource.naturalHeight
+      ) * Number(cropZoom.value);
+      var imageWidth = cropSource.naturalWidth * scale;
+      var imageHeight = cropSource.naturalHeight * scale;
+      var imageLeft = (viewportSize - imageWidth) / 2 + cropOffsetX;
+      var imageTop = (viewportSize - imageHeight) / 2 + cropOffsetY;
+      var sourceSize = viewportSize / scale;
+      var sourceX = Math.max(0, Math.min(cropSource.naturalWidth - sourceSize, -imageLeft / scale));
+      var sourceY = Math.max(0, Math.min(cropSource.naturalHeight - sourceSize, -imageTop / scale));
+      var size = 128;
+      var canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      var context = canvas.getContext("2d");
+      if (!context) {
+        cropStatus.textContent = "This image could not be cropped. Try another picture.";
+        return;
+      }
+
+      try {
+        context.drawImage(cropSource, sourceX, sourceY, sourceSize, sourceSize, 0, 0, size, size);
+        avatar = canvas.toDataURL("image/jpeg", 0.8);
+      } catch (error) {
+        cropStatus.textContent = "This image could not be cropped. Try another picture.";
+        return;
+      }
+
+      put(AVATAR_KEY, avatar);
+      avatarStatus.textContent = "Picture saved.";
+      closeAvatarCrop();
+      renderAvatars();
+    }
+
+    avatarPickButton.addEventListener("click", function () {
       avatarInput.click();
     });
 
@@ -1063,26 +1220,60 @@
       reader.onload = function () {
         var img = new Image();
         img.onload = function () {
-          var size = 128;
-          var canvas = document.createElement("canvas");
-          canvas.width = size;
-          canvas.height = size;
-          var ctx = canvas.getContext("2d");
-          var side = Math.min(img.width, img.height);
-          var sx = (img.width - side) / 2;
-          var sy = (img.height - side) / 2;
-          ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
-          avatar = canvas.toDataURL("image/jpeg", 0.8);
-          put(AVATAR_KEY, avatar);
-          avatarStatus.textContent = "Picture saved.";
-          avatarInput.value = "";
-          renderAvatars();
+          if (!img.naturalWidth || !img.naturalHeight) {
+            avatarStatus.textContent = "That file could not be read as an image.";
+            return;
+          }
+          openAvatarCrop(img);
         };
-        img.onerror = function () { avatarStatus.textContent = "That file could not be read as an image."; };
+        img.onerror = function () {
+          avatarStatus.textContent = "That file could not be read as an image.";
+        };
         img.src = reader.result;
       };
-      reader.onerror = function () { avatarStatus.textContent = "That file could not be read."; };
+      reader.onerror = function () {
+        avatarStatus.textContent = "That file could not be read.";
+      };
       reader.readAsDataURL(file);
+      avatarInput.value = "";
+    });
+
+    cropZoom.addEventListener("input", updateCropPreview);
+    cropViewport.addEventListener("pointerdown", function (event) {
+      if (!cropSource) return;
+      event.preventDefault();
+      cropPointerId = event.pointerId;
+      cropPointerX = event.clientX;
+      cropPointerY = event.clientY;
+      cropViewport.setPointerCapture(event.pointerId);
+    });
+    cropViewport.addEventListener("pointermove", function (event) {
+      if (event.pointerId !== cropPointerId) return;
+      cropOffsetX += event.clientX - cropPointerX;
+      cropOffsetY += event.clientY - cropPointerY;
+      cropPointerX = event.clientX;
+      cropPointerY = event.clientY;
+      updateCropPreview();
+    });
+    function stopCropDrag(event) {
+      if (event.pointerId === cropPointerId) cropPointerId = null;
+    }
+    cropViewport.addEventListener("pointerup", stopCropDrag);
+    cropViewport.addEventListener("pointercancel", stopCropDrag);
+    document.getElementById("avatar-crop-cancel").addEventListener("click", closeAvatarCrop);
+    document.getElementById("avatar-crop-save").addEventListener("click", saveAvatarCrop);
+    cropDialog.addEventListener("click", function (event) {
+      if (event.target === cropDialog) closeAvatarCrop();
+    });
+    document.addEventListener("keydown", function (event) {
+      if (!cropDialog.hidden && event.key === "Escape") {
+        event.preventDefault();
+        closeAvatarCrop();
+      }
+    });
+    window.addEventListener("resize", updateCropPreview);
+    avatarInput.addEventListener("cancel", function () {
+      avatarInput.value = "";
     });
 
     document.getElementById("avatar-remove").addEventListener("click", function () {
