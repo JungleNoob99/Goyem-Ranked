@@ -1194,7 +1194,7 @@ var RPG_GEAR = [
         title.className = "stat-label";
         title.textContent = slot;
         var content = document.createElement("strong");
-        content.textContent = gear ? gear.name : "Empty";
+        content.textContent = gear ? gear.name + " (" + gear.rarity + ")" : "Empty";
         card.appendChild(title);
         card.appendChild(content);
         rpgEquippedView.appendChild(card);
@@ -1211,10 +1211,10 @@ var RPG_GEAR = [
         var row = document.createElement("li");
         row.className = "rpg-inventory-item";
         var description = document.createElement("span");
-        description.textContent = gear.name + " · " + gear.slot + " · +" + gear.hp +
-          " HP · +" + Math.round(gear.defense * 100) + "% defense · Found from " +
-          item.source + (equipped ? " · Equipped" : "");
-        description.style.color = RPG_RARITY[gear.rarity].color;
+        description.textContent = gear.name + " · " + gear.rarity +
+  (gear.set ? " (" + gear.set + " set)" : "") + " · " + gear.slot + " · +" + gear.hp +
+  " HP · +" + Math.round(gear.defense * 100) + "% defense · Found from " +
+  item.source + (equipped ? " · Equipped" : "");
         var actions = document.createElement("span");
         description.textContent = "[" + gear.rarity + "] " + gear.name +
   (gear.set ? " (" + gear.set + " set)" : "") + " · " + gear.slot + " · +" + gear.hp +
